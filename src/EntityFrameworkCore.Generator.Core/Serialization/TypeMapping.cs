@@ -1,3 +1,7 @@
+using System.ComponentModel;
+
+using EntityFrameworkCore.Generator.Options;
+
 namespace EntityFrameworkCore.Generator.Serialization;
 
 /// <summary>
@@ -14,4 +18,10 @@ public class TypeMapping
     /// Gets or sets the generated .NET system type name.
     /// </summary>
     public string SystemType { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets how the property is configured in the generated mapping class.
+    /// </summary>
+    [DefaultValue(PropertyMapping.Property)]
+    public PropertyMapping PropertyMapping { get; set; } = PropertyMapping.Property;
 }

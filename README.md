@@ -166,6 +166,7 @@ Entity Framework Core Generator supports generating [Read](https://efg.loresoft.
 - remove direct Entity Framework Core dependencies from the tool; Entity Framework Core packages are only needed by generated projects
 - add Oracle database provider support
 - add entity `typeMapping` configuration for mapping native database types to generated .NET types
+- add `typeMapping` `propertyMapping` and `propertyMappingAnnotation` to generate `PrimitiveCollection`, `ComplexProperty` and `ComplexCollection` JSON column mappings
 - generated projects may need matching current Entity Framework Core and provider package versions
 
 ### Version 7.0

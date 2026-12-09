@@ -150,6 +150,7 @@ public static class OptionMapper
         option.PrefixWithSchemaName = entity.PrefixWithSchemaName;
         option.MappingAttributes = entity.MappingAttributes;
         option.SystemTypeAnnotation = entity.SystemTypeAnnotation;
+        option.PropertyMappingAnnotation = entity.PropertyMappingAnnotation;
 
         MapSelection(option.Renaming, entity.Renaming);
 
@@ -161,7 +162,8 @@ public static class OptionMapper
         return new TypeMappingOptions
         {
             NativeType = typeMapping.NativeType,
-            SystemType = typeMapping.SystemType
+            SystemType = typeMapping.SystemType,
+            PropertyMapping = typeMapping.PropertyMapping
         };
     }
 

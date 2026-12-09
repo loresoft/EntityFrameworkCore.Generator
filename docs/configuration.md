@@ -102,6 +102,12 @@ data:
         systemType: NetTopologySuite.Geometries.Geometry
       - nativeType: dbo.StringList
         systemType: List<string?>
+        # how the property is configured in the mapping class.  Default: Property
+        propertyMapping: Property|PrimitiveCollection|ComplexProperty|ComplexCollection
+
+    # column annotation names used to override the system type and property mapping per column
+    systemTypeAnnotation: Generator:SystemType
+    propertyMappingAnnotation: Generator:PropertyMapping
 
     # file header
     header: // Entity header

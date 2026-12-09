@@ -111,6 +111,15 @@ public class ValidatorClassTemplate : CodeTemplateBase
 
                 var propertyName = property.PropertyName.ToSafeName();
 
+                // collection and complex JSON mappings are not strings in the generated model
+                if (property.PropertyMapping != PropertyMapping.Property)
+                {
+                    if (property.IsRequired)
+                        CodeBuilder.AppendLine($"RuleFor(p => p.{propertyName}).NotNull();");
+
+                    continue;
+                }
+
                 if (property.IsRequired && property.SystemType == typeof(string))
                     CodeBuilder.AppendLine($"RuleFor(p => p.{propertyName}).NotEmpty();");
 

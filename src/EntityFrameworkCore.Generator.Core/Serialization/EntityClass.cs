@@ -22,6 +22,7 @@ public class EntityClass : ClassBase
         EntityNaming = EntityNaming.Singular;
         PrefixWithSchemaName = false;
         SystemTypeAnnotation = "Generator:SystemType";
+        PropertyMappingAnnotation = "Generator:PropertyMapping";
     }
 
     /// <summary>
@@ -74,4 +75,9 @@ public class EntityClass : ClassBase
     /// Gets or sets the column annotation name used to override generated .NET system type names.
     /// </summary>
     public string? SystemTypeAnnotation { get; set; }
+
+    /// <summary>
+    /// Gets or sets the column annotation name used to override how a property is configured in the generated mapping class.
+    /// </summary>
+    public string? PropertyMappingAnnotation { get; set; }
 }

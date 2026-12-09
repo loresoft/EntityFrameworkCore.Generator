@@ -155,7 +155,11 @@ public class EntityClassTemplate : CodeTemplateBase
                     CodeBuilder.AppendLine("[ConcurrencyCheck]");
                 }
 
-                CodeBuilder.AppendLine($"[Column(\"{property.ColumnName}\", TypeName = \"{property.NativeType}\")]");
+                // complex types mapped to JSON are configured with ToJson in the mapping class
+                if (property.PropertyMapping is not (PropertyMapping.ComplexProperty or PropertyMapping.ComplexCollection))
+                {
+                    CodeBuilder.AppendLine($"[Column(\"{property.ColumnName}\", TypeName = \"{property.NativeType}\")]");
+                }
 
                 if (property.IsIdentity == true)
                 {

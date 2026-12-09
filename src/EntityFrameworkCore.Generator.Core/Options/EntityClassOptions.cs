@@ -21,6 +21,7 @@ public class EntityClassOptions : ClassOptionsBase
         EntityNaming = EntityNaming.Singular;
         PrefixWithSchemaName = false;
         SystemTypeAnnotation = "Generator:SystemType";
+        PropertyMappingAnnotation = "Generator:PropertyMapping";
 
         Renaming = new SelectionOptions(variables, AppendPrefix(prefix, "Naming"));
         TypeMapping = [];
@@ -76,4 +77,10 @@ public class EntityClassOptions : ClassOptionsBase
     /// Gets or sets the column annotation name used to override generated .NET system type names.
     /// </summary>
     public string? SystemTypeAnnotation { get; set; }
+
+    /// <summary>
+    /// Gets or sets the column annotation name used to override how a property is configured in the generated mapping class.
+    /// The annotation value must be a <see cref="PropertyMapping"/> name.
+    /// </summary>
+    public string? PropertyMappingAnnotation { get; set; }
 }

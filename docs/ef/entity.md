@@ -63,7 +63,9 @@ data:
         systemType: NetTopologySuite.Geometries.Geometry
       - nativeType: dbo.StringList
         systemType: List<string?>
+        propertyMapping: PrimitiveCollection
     systemTypeAnnotation: Generator:SystemType
+    propertyMappingAnnotation: Generator:PropertyMapping
     renaming:
       entities:
         - ^(sp|tbl|udf|vw)_
@@ -153,11 +155,70 @@ EXEC sys.sp_addextendedproperty
 
 Provider support for database-backed column annotations depends on the schema reader. If a provider does not expose custom column annotations, `typeMapping` remains the portable fallback.
 
+#### propertyMapping
+
+Controls how a type-mapped property is configured in the generated mapping class. Default: `Property`.
+
+| Value                 | Generated mapping                                                   | Use for                                                                                             |
+| --------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `Property`            | `builder.Property(t => t.Name)`                                     | Scalar values, including types handled by a provider plugin such as `Geometry`.                     |
+| `PrimitiveCollection` | `builder.PrimitiveCollection(t => t.Tags)`                          | Collections of primitive values such as `List<string>` or `int[]` stored in a JSON or array column. |
+| `ComplexProperty`     | `builder.ComplexProperty(t => t.Address, b => b.ToJson("Address"))` | A single complex type stored in a JSON column.                                                      |
+| `ComplexCollection`   | `builder.ComplexCollection(t => t.Lines, b => b.ToJson("Lines"))`   | A collection of complex types stored in a JSON column.                                              |
+
+```YAML
+data:
+  entity:
+    typeMapping:
+      - nativeType: json
+        systemType: List<string>
+        propertyMapping: PrimitiveCollection
+```
+
+Generated mapping for a `json` column named `Tags`:
+
+```csharp
+builder.PrimitiveCollection(t => t.Tags)
+    .IsRequired()
+    .HasColumnName("Tags")
+    .HasColumnType("json");
+```
+
+`ComplexProperty` and `ComplexCollection` require Entity Framework Core 10 or later. The complex types named by `systemType` are not generated; define them in your project, for example in a partial file or a shared namespace. Mapping attributes (`[Column]`) are not generated for complex JSON properties.
+
+Because a native type such as `json` is often shared by columns with different shapes, the property mapping can also be set per column with a column annotation. Set `propertyMappingAnnotation` to the annotation name to read. The default annotation name is `Generator:PropertyMapping`, and the value must be one of the values above (case-insensitive). Invalid values are logged and ignored.
+
+Property mapping resolution precedence is:
+
+1. Column annotation matching `propertyMappingAnnotation`.
+2. `propertyMapping` of the matching `typeMapping` native type.
+3. `Property`.
+
+For SQL Server, combine both annotations to map a `json` column to a complex type:
+
+```SQL
+EXEC sys.sp_addextendedproperty
+    @name = N'Generator:SystemType', @value = N'ShippingAddress',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'Order',
+    @level2type = N'COLUMN', @level2name = N'ShippingAddress';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'Generator:PropertyMapping', @value = N'ComplexProperty',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'Order',
+    @level2type = N'COLUMN', @level2name = N'ShippingAddress';
+```
+
 ### systemTypeAnnotation
 
 The column annotation name used to override the generated .NET system type. Default: `Generator:SystemType`.
 
 Set this value when your database schema reader exposes a different column annotation key.
+
+### propertyMappingAnnotation
+
+The column annotation name used to override the [property mapping](#propertymapping) for a column. Default: `Generator:PropertyMapping`.
 
 ### renaming
 

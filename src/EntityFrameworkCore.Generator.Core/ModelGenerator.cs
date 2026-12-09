@@ -241,6 +241,7 @@ public partial class ModelGenerator
             property.DataType = column.DbType;
             property.SystemType = column.SystemType;
             property.SystemTypeName = GetSystemTypeName(column);
+            property.PropertyMapping = GetPropertyMapping(column);
             property.Size = column.MaxLength;
 
             property.Default = column.DefaultValueSql;
@@ -669,13 +670,39 @@ public partial class ModelGenerator
 
     private string GetSystemTypeName(string? nativeType, Type systemType)
     {
-        var mapping = _options.Data.Entity.TypeMapping
-            .FirstOrDefault(m => string.Equals(m.NativeType, nativeType, StringComparison.OrdinalIgnoreCase));
+        var mapping = FindTypeMapping(nativeType);
 
         if (mapping?.SystemType.HasValue() == true)
             return mapping.SystemType;
 
         return systemType.ToType();
+    }
+
+    private PropertyMapping GetPropertyMapping(Column column)
+    {
+        var annotationName = _options.Data.Entity.PropertyMappingAnnotation;
+        if (annotationName.HasValue()
+            && column.Annotations.TryGetValue(annotationName, out var annotationValue))
+        {
+            var annotationMapping = Convert.ToString(annotationValue, CultureInfo.InvariantCulture);
+
+            if (Enum.TryParse<PropertyMapping>(annotationMapping, ignoreCase: true, out var propertyMapping)
+                && Enum.IsDefined(propertyMapping))
+            {
+                return propertyMapping;
+            }
+
+            if (annotationMapping.HasValue())
+                LogInvalidPropertyMapping(_logger, annotationMapping, column.Name, annotationName);
+        }
+
+        return FindTypeMapping(column.NativeTypeName)?.PropertyMapping ?? PropertyMapping.Property;
+    }
+
+    private TypeMappingOptions? FindTypeMapping(string? nativeType)
+    {
+        return _options.Data.Entity.TypeMapping
+            .FirstOrDefault(m => string.Equals(m.NativeType, nativeType, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string GetMemberPrefix(Relationship relationship, string primaryClass, string foreignClass)
@@ -1020,4 +1047,7 @@ public partial class ModelGenerator
 
     [LoggerMessage(EventId = 7, Level = LogLevel.Warning, Message = "Could not find column {columnName} for relationship {relationshipName}.")]
     private static partial void LogCouldNotFindColumn(ILogger logger, string columnName, string? relationshipName);
+
+    [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "Invalid property mapping '{propertyMapping}' for column {columnName} from annotation {annotationName}.")]
+    private static partial void LogInvalidPropertyMapping(ILogger logger, string propertyMapping, string columnName, string annotationName);
 }

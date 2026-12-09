@@ -359,10 +359,22 @@ public class MappingClassTemplate : CodeTemplateBase
 
     private void GeneratePropertyMapping(Property property)
     {
+        switch (property.PropertyMapping)
+        {
+            case PropertyMapping.ComplexProperty:
+                GenerateComplexJsonMapping(property, "ComplexProperty", includeRequired: true);
+                return;
+            case PropertyMapping.ComplexCollection:
+                GenerateComplexJsonMapping(property, "ComplexCollection", includeRequired: false);
+                return;
+        }
+
+        bool isPrimitiveCollection = property.PropertyMapping == PropertyMapping.PrimitiveCollection;
         bool isString = property.SystemType == typeof(string);
         bool isByteArray = property.SystemType == typeof(byte[]);
 
-        CodeBuilder.Append($"builder.Property(t => t.{property.PropertyName})");
+        var method = isPrimitiveCollection ? "PrimitiveCollection" : "Property";
+        CodeBuilder.Append($"builder.{method}(t => t.{property.PropertyName})");
 
         CodeBuilder.IncrementIndent();
         if (property.IsRequired)
@@ -371,7 +383,7 @@ public class MappingClassTemplate : CodeTemplateBase
             CodeBuilder.Append(".IsRequired()");
         }
 
-        if (property.IsRowVersion == true)
+        if (property.IsRowVersion == true && !isPrimitiveCollection)
         {
             if (property.DataType == DbType.Binary && property.SystemType != typeof(byte[]))
             {
@@ -429,6 +441,32 @@ public class MappingClassTemplate : CodeTemplateBase
         CodeBuilder.DecrementIndent();
 
         CodeBuilder.AppendLine(";");
+    }
+
+    private void GenerateComplexJsonMapping(Property property, string method, bool includeRequired)
+    {
+        CodeBuilder.Append($"builder.{method}(t => t.{property.PropertyName}, b => b");
+
+        CodeBuilder.IncrementIndent();
+
+        if (includeRequired && property.IsRequired)
+        {
+            CodeBuilder.AppendLine();
+            CodeBuilder.Append(".IsRequired()");
+        }
+
+        CodeBuilder.AppendLine();
+        CodeBuilder.Append($".ToJson({property.ColumnName.ToLiteral()})");
+
+        if (!string.IsNullOrEmpty(property.NativeType))
+        {
+            CodeBuilder.AppendLine();
+            CodeBuilder.Append($".HasColumnType({property.NativeType.ToLiteral()})");
+        }
+
+        CodeBuilder.DecrementIndent();
+
+        CodeBuilder.AppendLine(");");
     }
 
 

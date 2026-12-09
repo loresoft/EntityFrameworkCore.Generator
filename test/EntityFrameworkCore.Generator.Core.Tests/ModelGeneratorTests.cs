@@ -513,6 +513,181 @@ public class ModelGeneratorTests
     }
 
     [Fact]
+    public void GenerateWithTypeMappingDefaultsToPropertyMapping()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Entity.TypeMapping.Add(new TypeMappingOptions
+        {
+            NativeType = "geometry",
+            SystemType = "NetTopologySuite.Geometries.Geometry"
+        });
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Geometry", false, "geometry", 2)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+
+        Assert.All(entity.Properties, p => Assert.Equal(PropertyMapping.Property, p.PropertyMapping));
+
+        var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
+        Assert.Contains("builder.Property(t => t.Geometry)", mappingCode);
+        Assert.DoesNotContain("PrimitiveCollection", mappingCode);
+        Assert.DoesNotContain("ToJson", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateWithPrimitiveCollectionTypeMapping()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Nullable = true;
+        generatorOptions.Data.Entity.TypeMapping.Add(new TypeMappingOptions
+        {
+            NativeType = "json",
+            SystemType = "List<string>",
+            PropertyMapping = PropertyMapping.PrimitiveCollection
+        });
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Tags", false, "json", 2)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+
+        var tagsProperty = entity.Properties.ByColumn("Tags");
+        Assert.NotNull(tagsProperty);
+        Assert.Equal("List<string>", tagsProperty.SystemTypeName);
+        Assert.Equal(PropertyMapping.PrimitiveCollection, tagsProperty.PropertyMapping);
+
+        var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
+        Assert.Contains(
+            "builder.PrimitiveCollection(t => t.Tags) .IsRequired() .HasColumnName(\"Tags\") .HasColumnType(\"json\");",
+            NormalizeWhitespace(mappingCode));
+        Assert.Contains("builder.Property(t => t.Id)", mappingCode);
+
+        var entityCode = new EntityClassTemplate(entity, generatorOptions).WriteCode();
+        Assert.Contains("public List<string> Tags { get; set; } = null!;", entityCode);
+    }
+
+    [Fact]
+    public void GenerateWithComplexJsonPropertyMappingAnnotations()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Nullable = true;
+        generatorOptions.Data.Entity.MappingAttributes = true;
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Address", false, "json", 2)
+                    .WithAnnotation("Generator:SystemType", "Address")
+                    .WithAnnotation("Generator:PropertyMapping", "ComplexProperty"),
+                column => ConfigureColumn(column, "Lines", true, "json", 3)
+                    .WithAnnotation("Generator:SystemType", "List<OrderLine>")
+                    .WithAnnotation("Generator:PropertyMapping", "complexcollection")));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+
+        var addressProperty = entity.Properties.ByColumn("Address");
+        Assert.NotNull(addressProperty);
+        Assert.Equal(PropertyMapping.ComplexProperty, addressProperty.PropertyMapping);
+
+        var linesProperty = entity.Properties.ByColumn("Lines");
+        Assert.NotNull(linesProperty);
+        Assert.Equal(PropertyMapping.ComplexCollection, linesProperty.PropertyMapping);
+
+        var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
+        Assert.Contains(
+            "builder.ComplexProperty(t => t.Address, b => b .IsRequired() .ToJson(\"Address\") .HasColumnType(\"json\"));",
+            mappingCode);
+        Assert.Contains(
+            "builder.ComplexCollection(t => t.Lines, b => b .ToJson(\"Lines\") .HasColumnType(\"json\"));",
+            mappingCode);
+        Assert.DoesNotContain("builder.Property(t => t.Address)", mappingCode);
+        Assert.DoesNotContain("builder.Property(t => t.Lines)", mappingCode);
+
+        var entityCode = new EntityClassTemplate(entity, generatorOptions).WriteCode();
+        Assert.Contains("public Address Address { get; set; } = null!;", entityCode);
+        Assert.Contains("public List<OrderLine>? Lines { get; set; }", entityCode);
+        Assert.Contains("[Column(\"Id\", TypeName = \"int\")]", entityCode);
+        Assert.DoesNotContain("[Column(\"Address\"", entityCode);
+        Assert.DoesNotContain("[Column(\"Lines\"", entityCode);
+    }
+
+    [Fact]
+    public void GenerateWithPropertyMappingAnnotationOverridesTypeMapping()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Entity.PropertyMappingAnnotation = "Custom:PropertyMapping";
+        generatorOptions.Data.Entity.TypeMapping.Add(new TypeMappingOptions
+        {
+            NativeType = "json",
+            SystemType = "List<string>",
+            PropertyMapping = PropertyMapping.PrimitiveCollection
+        });
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Tags", true, "json", 1),
+                column => ConfigureColumn(column, "Settings", true, "json", 2)
+                    .WithAnnotation("Custom:PropertyMapping", "ComplexProperty"),
+                column => ConfigureColumn(column, "Invalid", true, "json", 3)
+                    .WithAnnotation("Custom:PropertyMapping", "NotAMapping")));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+
+        Assert.Equal(PropertyMapping.PrimitiveCollection, entity.Properties.ByColumn("Tags")?.PropertyMapping);
+        Assert.Equal(PropertyMapping.ComplexProperty, entity.Properties.ByColumn("Settings")?.PropertyMapping);
+
+        // invalid annotation values fall back to the configured type mapping
+        Assert.Equal(PropertyMapping.PrimitiveCollection, entity.Properties.ByColumn("Invalid")?.PropertyMapping);
+    }
+
+    [Fact]
+    public void GenerateValidatorSkipsStringRulesForJsonMappings()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Model.Create.Generate = true;
+        generatorOptions.Model.Validator.Generate = true;
+        generatorOptions.Data.Entity.TypeMapping.Add(new TypeMappingOptions
+        {
+            NativeType = "nvarchar(4000)",
+            SystemType = "List<string>",
+            PropertyMapping = PropertyMapping.PrimitiveCollection
+        });
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Tags", false, "nvarchar(4000)", 2).WithMaxLength(4000)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var model = Assert.Single(entity.Models, m => m.ModelType == ModelType.Create);
+
+        var validatorCode = new ValidatorClassTemplate(model, generatorOptions).WriteCode();
+        Assert.Contains("RuleFor(p => p.Tags).NotNull();", validatorCode);
+        Assert.DoesNotContain("RuleFor(p => p.Tags).NotEmpty();", validatorCode);
+        Assert.DoesNotContain("RuleFor(p => p.Tags).MaximumLength", validatorCode);
+    }
+
+    [Fact]
     public void GenerateModelXmlDocumentation()
     {
         var generatorOptions = new GeneratorOptions();
@@ -919,8 +1094,13 @@ public class ModelGeneratorTests
             "geometry" => (DbType.Object, typeof(object)),
             "dbo.StringList" => (DbType.Object, typeof(object)),
             "text[]" => (DbType.Object, typeof(string[])),
+            "json" => (DbType.String, typeof(string)),
+            "nvarchar(4000)" => (DbType.String, typeof(string)),
             _ => throw new ArgumentOutOfRangeException(nameof(nativeTypeName), nativeTypeName, "Unsupported test column type.")
         };
     }
+
+    private static string NormalizeWhitespace(string value)
+        => System.Text.RegularExpressions.Regex.Replace(value, @"\s+", " ");
 
 }

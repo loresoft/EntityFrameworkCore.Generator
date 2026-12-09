@@ -117,4 +117,44 @@ public class OptionsTests
         Assert.Equal("Custom:SystemType", options.Data.Entity.SystemTypeAnnotation);
     }
 
+    [Fact]
+    public void LoadTypeMappingPropertyMapping()
+    {
+        const string yaml =
+            """
+            data:
+              entity:
+                propertyMappingAnnotation: Custom:PropertyMapping
+                typeMapping:
+                  - nativeType: geometry
+                    systemType: NetTopologySuite.Geometries.Geometry
+                  - nativeType: json
+                    systemType: List<string>
+                    propertyMapping: PrimitiveCollection
+            """;
+
+        var serializer = new ConfigurationSerializer(NullLogger<ConfigurationSerializer>.Instance);
+        using var reader = new StringReader(yaml);
+
+        var model = serializer.Load(reader);
+
+        Assert.NotNull(model);
+        Assert.Equal("Custom:PropertyMapping", model.Data.Entity.PropertyMappingAnnotation);
+
+        var options = OptionMapper.Map(model);
+
+        Assert.Equal("Custom:PropertyMapping", options.Data.Entity.PropertyMappingAnnotation);
+        Assert.Equal(2, options.Data.Entity.TypeMapping.Count);
+        Assert.Equal(Options.PropertyMapping.Property, options.Data.Entity.TypeMapping[0].PropertyMapping);
+        Assert.Equal(Options.PropertyMapping.PrimitiveCollection, options.Data.Entity.TypeMapping[1].PropertyMapping);
+    }
+
+    [Fact]
+    public void DefaultPropertyMappingAnnotation()
+    {
+        var options = OptionMapper.Map(new GeneratorModel());
+
+        Assert.Equal("Generator:PropertyMapping", options.Data.Entity.PropertyMappingAnnotation);
+    }
+
 }
