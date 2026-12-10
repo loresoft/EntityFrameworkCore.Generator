@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>Audit</c> entity mapped to the <c>Audit</c> table.
 /// </summary>
 public partial class AuditUpdateModel
-    : EntityUpdateModel
+    : EntityUpdateModel<Guid>
 {
     #region Generated Properties
     /// <summary>
@@ -49,14 +49,6 @@ public partial class AuditUpdateModel
     /// The <c>Username</c> model value.
     /// </value>
     public string Username { get; set; } = null!;
-
-    /// <summary>
-    /// Gets or sets the <c>Attributes</c> value mapped from the <c>Attributes</c> column.
-    /// </summary>
-    /// <value>
-    /// The <c>Attributes</c> model value.
-    /// </value>
-    public string? Attributes { get; set; }
 
     #endregion
 

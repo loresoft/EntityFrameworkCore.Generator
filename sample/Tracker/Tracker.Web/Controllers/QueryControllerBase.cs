@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
@@ -18,8 +18,8 @@ namespace Tracker.Web.Controllers
     [Produces("application/json")]
     [Route("api/[controller]")]
     public abstract class QueryControllerBase<TEntity, TReadModel> : ControllerBase
-        where TEntity : class, IHaveIdentifier
-        where TReadModel : EntityReadModel
+        where TEntity : class, IHaveIdentifier<Guid>
+        where TReadModel : EntityReadModel<Guid>
     {
         protected QueryControllerBase(TrackerContext dataContext, IMapper mapper)
         {

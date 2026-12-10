@@ -86,10 +86,6 @@ public partial class AuditMap
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 
-        builder.Property(t => t.Attributes)
-            .HasColumnName("Attributes")
-            .HasColumnType("dbo.StringList");
-
         // relationships
         #endregion
     }
@@ -159,10 +155,6 @@ public partial class AuditMap
         /// The <c>RowVersion</c> column name for <see cref="Tracker.Core.Data.Entities.Audit.RowVersion" />.
         /// </summary>
         public const string RowVersion = "RowVersion";
-        /// <summary>
-        /// The <c>Attributes</c> column name for <see cref="Tracker.Core.Data.Entities.Audit.Attributes" />.
-        /// </summary>
-        public const string Attributes = "Attributes";
     }
     #endregion
 }

@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>Role</c> entity mapped to the <c>dbo.Role</c> table.
 /// </summary>
 [Table("Role", Schema = "dbo")]
-public partial class Role : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class Role : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Role"/> class and its collection navigation properties.

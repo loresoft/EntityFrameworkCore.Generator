@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a create model for the <c>TaskExtended</c> entity mapped to the <c>TaskExtended</c> table.
 /// </summary>
 public partial class TaskExtendedCreateModel
-    : EntityCreateModel
+    : EntityCreateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

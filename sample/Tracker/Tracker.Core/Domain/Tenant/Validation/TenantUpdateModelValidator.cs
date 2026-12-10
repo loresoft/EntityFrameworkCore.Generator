@@ -18,7 +18,7 @@ public partial class TenantUpdateModelValidator
     public TenantUpdateModelValidator()
     {
         #region Generated Constructor
-        RuleFor(p => p.Name).NotEmpty();
+        RuleFor(p => p.Name).NotNull();
         RuleFor(p => p.Name).MaximumLength(256);
         #endregion
     }

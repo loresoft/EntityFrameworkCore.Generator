@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>Status</c> entity mapped to the <c>Status</c> table.
 /// </summary>
 public partial class StatusUpdateModel
-    : EntityUpdateModel
+    : EntityUpdateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

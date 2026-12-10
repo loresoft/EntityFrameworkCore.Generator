@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
 
 namespace Tracker.Core.Domain.Models;
 
@@ -8,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a create model for the <c>Task</c> entity mapped to the <c>Task</c> table.
 /// </summary>
 public partial class TaskCreateModel
-    : EntityCreateModel
+    : EntityCreateModel<Guid>
 {
     #region Generated Properties
     /// <summary>
@@ -33,8 +32,6 @@ public partial class TaskCreateModel
     /// <value>
     /// The <c>Title</c> model value.
     /// </value>
-    [Required]
-    [StringLength(255)]
     public string Title { get; set; } = null!;
 
     /// <summary>

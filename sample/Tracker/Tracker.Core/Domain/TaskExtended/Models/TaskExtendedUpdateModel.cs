@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>TaskExtended</c> entity mapped to the <c>TaskExtended</c> table.
 /// </summary>
 public partial class TaskExtendedUpdateModel
-    : EntityUpdateModel
+    : EntityUpdateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

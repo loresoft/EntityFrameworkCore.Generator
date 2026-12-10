@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>User</c> entity mapped to the <c>dbo.User</c> table.
 /// </summary>
 [Table("User", Schema = "dbo")]
-public partial class User : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class User : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="User"/> class and its collection navigation properties.

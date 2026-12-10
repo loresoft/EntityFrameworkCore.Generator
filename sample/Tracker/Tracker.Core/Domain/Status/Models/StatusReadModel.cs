@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a read model for the <c>Status</c> entity mapped to the <c>Status</c> table.
 /// </summary>
 public partial class StatusReadModel
-    : EntityReadModel
+    : EntityReadModel<Guid>
 {
     #region Generated Properties
     /// <summary>

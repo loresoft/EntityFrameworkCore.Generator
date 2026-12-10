@@ -121,7 +121,7 @@ public class ValidatorClassTemplate : CodeTemplateBase
                 }
 
                 if (property.IsRequired && property.SystemType == typeof(string))
-                    CodeBuilder.AppendLine($"RuleFor(p => p.{propertyName}).NotEmpty();");
+                    CodeBuilder.AppendLine($"RuleFor(p => p.{propertyName}).NotNull();");
 
                 if (property.Size.HasValue && property.SystemType == typeof(string) && property.Size > 0)
                     CodeBuilder.AppendLine($"RuleFor(p => p.{propertyName}).MaximumLength({property.Size});");

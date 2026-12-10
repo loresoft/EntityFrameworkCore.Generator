@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>Status</c> entity mapped to the <c>dbo.Status</c> table.
 /// </summary>
 [Table("Status", Schema = "dbo")]
-public partial class Status : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class Status : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Status"/> class and its collection navigation properties.

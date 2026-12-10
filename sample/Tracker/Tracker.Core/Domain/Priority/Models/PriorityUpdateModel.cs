@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>Priority</c> entity mapped to the <c>Priority</c> table.
 /// </summary>
 public partial class PriorityUpdateModel
-    : EntityUpdateModel
+    : EntityUpdateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

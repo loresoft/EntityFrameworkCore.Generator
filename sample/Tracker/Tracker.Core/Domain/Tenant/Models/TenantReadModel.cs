@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a read model for the <c>Tenant</c> entity mapped to the <c>Tenant</c> table.
 /// </summary>
 public partial class TenantReadModel
-    : EntityReadModel
+    : EntityReadModel<Guid>
 {
     #region Generated Properties
     /// <summary>

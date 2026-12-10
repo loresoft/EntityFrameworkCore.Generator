@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a create model for the <c>Status</c> entity mapped to the <c>Status</c> table.
 /// </summary>
 public partial class StatusCreateModel
-    : EntityCreateModel
+    : EntityCreateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a create model for the <c>User</c> entity mapped to the <c>User</c> table.
 /// </summary>
 public partial class UserCreateModel
-    : EntityCreateModel
+    : EntityCreateModel<Guid>
 {
     #region Generated Properties
     /// <summary>

@@ -50,12 +50,12 @@ model:
   read:
     generate: true
     name: '{Entity.Name}ReadModel'
-    baseClass: EntityReadModel
+    baseClass: 'EntityReadModel<{Entity.KeyType}>'
     document: true
   create:
     generate: true
     name: '{Entity.Name}CreateModel'
-    baseClass: EntityCreateModel
+    baseClass: 'EntityCreateModel<{Entity.KeyType}>'
     document: true
     exclude:
       entities:
@@ -63,7 +63,7 @@ model:
   update:
     generate: true
     name: '{Entity.Name}UpdateModel'
-    baseClass: EntityUpdateModel
+    baseClass: 'EntityUpdateModel<{Entity.KeyType}>'
     document: true
     exclude:
       entities:

@@ -4,9 +4,9 @@ using Tracker.Core.Definitions;
 // ReSharper disable once CheckNamespace
 namespace Tracker.Core.Domain.Models;
 
-public class EntityReadModel : IHaveIdentifier, ITrackCreated, ITrackUpdated, ITrackConcurrency
+public class EntityReadModel<TKey> : IHaveIdentifier<TKey>, ITrackCreated, ITrackUpdated, ITrackConcurrency
 {
-    public Guid Id { get; set; }
+    public TKey Id { get; set; } = default!;
 
     public DateTimeOffset Created { get; set; } = DateTimeOffset.UtcNow;
 

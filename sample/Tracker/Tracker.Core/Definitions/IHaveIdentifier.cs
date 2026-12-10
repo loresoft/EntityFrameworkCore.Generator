@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 
 namespace Tracker.Core.Definitions;
 
-public interface IHaveIdentifier
+public interface IHaveIdentifier<TKey>
 {
-    Guid Id { get; set; }
+    TKey Id { get; set; }
 }

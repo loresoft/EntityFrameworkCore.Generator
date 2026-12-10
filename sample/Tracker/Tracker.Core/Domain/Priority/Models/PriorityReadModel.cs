@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a read model for the <c>Priority</c> entity mapped to the <c>Priority</c> table.
 /// </summary>
 public partial class PriorityReadModel
-    : EntityReadModel
+    : EntityReadModel<Guid>
 {
     #region Generated Properties
     /// <summary>

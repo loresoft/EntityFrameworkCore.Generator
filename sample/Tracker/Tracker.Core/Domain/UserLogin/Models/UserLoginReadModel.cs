@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a read model for the <c>UserLogin</c> entity mapped to the <c>UserLogin</c> table.
 /// </summary>
 public partial class UserLoginReadModel
-    : EntityReadModel
+    : EntityReadModel<Guid>
 {
     #region Generated Properties
     /// <summary>

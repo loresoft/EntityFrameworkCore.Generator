@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -14,10 +14,10 @@ namespace Tracker.Web.Controllers
     [Produces("application/json")]
     [Route("api/[controller]")]
     public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TEntity, TReadModel>
-        where TEntity : class, IHaveIdentifier
-        where TReadModel : EntityReadModel
-        where TCreateModel : EntityCreateModel
-        where TUpdateModel : EntityUpdateModel
+        where TEntity : class, IHaveIdentifier<Guid>
+        where TReadModel : EntityReadModel<Guid>
+        where TCreateModel : EntityCreateModel<Guid>
+        where TUpdateModel : EntityUpdateModel<Guid>
 
     {
         protected EntityControllerBase(TrackerContext dataContext, IMapper mapper, IValidator<TCreateModel> createValidator, IValidator<TUpdateModel> updateValidator) : base(dataContext, mapper)

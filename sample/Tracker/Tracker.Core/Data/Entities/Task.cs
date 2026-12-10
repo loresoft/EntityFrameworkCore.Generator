@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>Task</c> entity mapped to the <c>dbo.Task</c> table.
 /// </summary>
 [Table("Task", Schema = "dbo")]
-public partial class Task : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class Task : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Task"/> class.

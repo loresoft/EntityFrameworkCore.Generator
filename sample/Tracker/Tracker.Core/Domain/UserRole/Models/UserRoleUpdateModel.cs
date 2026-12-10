@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>UserRole</c> entity mapped to the <c>UserRole</c> table.
 /// </summary>
 public partial class UserRoleUpdateModel
-    : EntityUpdateModel
+    : EntityUpdateModel<(Guid, Guid)>
 {
     #region Generated Properties
     /// <summary>

@@ -688,6 +688,32 @@ public class ModelGeneratorTests
     }
 
     [Fact]
+    public void GenerateValidatorUsesNotNullForRequiredStrings()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Model.Create.Generate = true;
+        generatorOptions.Model.Validator.Generate = true;
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Name", false, "varchar(50)", 2).WithMaxLength(50),
+                column => ConfigureColumn(column, "Description", true, "varchar(50)", 3).WithMaxLength(50)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var model = Assert.Single(entity.Models, m => m.ModelType == ModelType.Create);
+
+        var validatorCode = new ValidatorClassTemplate(model, generatorOptions).WriteCode();
+        Assert.Contains("RuleFor(p => p.Name).NotNull();", validatorCode);
+        Assert.Contains("RuleFor(p => p.Name).MaximumLength(50);", validatorCode);
+        Assert.DoesNotContain("NotEmpty()", validatorCode);
+        Assert.DoesNotContain("RuleFor(p => p.Description).NotNull();", validatorCode);
+    }
+
+    [Fact]
     public void GenerateModelXmlDocumentation()
     {
         var generatorOptions = new GeneratorOptions();

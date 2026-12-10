@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>UserLogin</c> entity mapped to the <c>dbo.UserLogin</c> table.
 /// </summary>
 [Table("UserLogin", Schema = "dbo")]
-public partial class UserLogin : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class UserLogin : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="UserLogin"/> class.

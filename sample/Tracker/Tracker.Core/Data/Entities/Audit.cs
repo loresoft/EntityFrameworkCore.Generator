@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>Audit</c> entity mapped to the <c>dbo.Audit</c> table.
 /// </summary>
 [Table("Audit", Schema = "dbo")]
-public partial class Audit : IHaveIdentifier
+public partial class Audit : IHaveIdentifier<Guid>
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Audit"/> class.
@@ -124,15 +124,6 @@ public partial class Audit : IHaveIdentifier
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
     public byte[] RowVersion { get; set; } = null!;
-
-    /// <summary>
-    /// Gets or sets the <c>Attributes</c> value mapped to the <c>Attributes</c> column.
-    /// </summary>
-    /// <value>
-    /// The <c>Attributes</c> entity value.
-    /// </value>
-    [Column("Attributes", TypeName = "dbo.StringList")]
-    public string? Attributes { get; set; }
 
     #endregion
 

@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a read model for the <c>TaskExtended</c> entity mapped to the <c>TaskExtended</c> table.
 /// </summary>
 public partial class TaskExtendedReadModel
-    : EntityReadModel
+    : EntityReadModel<Guid>
 {
     #region Generated Properties
     /// <summary>

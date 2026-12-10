@@ -11,7 +11,7 @@ namespace Tracker.Core.Data.Entities;
 /// Represents the <c>Priority</c> entity mapped to the <c>dbo.Priority</c> table.
 /// </summary>
 [Table("Priority", Schema = "dbo")]
-public partial class Priority : IHaveIdentifier, ITrackCreated, ITrackUpdated
+public partial class Priority : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Priority"/> class and its collection navigation properties.
