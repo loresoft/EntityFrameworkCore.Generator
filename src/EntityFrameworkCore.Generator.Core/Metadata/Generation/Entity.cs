@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using EntityFrameworkCore.Generator.Extensions;
+
 namespace EntityFrameworkCore.Generator.Metadata.Generation;
 
 /// <summary>
@@ -219,12 +221,38 @@ public class Entity : ModelBase, IOptionVariable
     /// </value>
     public string? TemporalEndColumn { get; set; }
 
+    /// <summary>
+    /// Gets the C# type of the entity primary key.  A single key returns the key property type,
+    /// a composite key returns a tuple of the key property types, and no key returns <c>null</c>.
+    /// </summary>
+    /// <value>
+    /// The C# type of the entity primary key.
+    /// </value>
+    public string? KeyType
+    {
+        get
+        {
+            var keyTypes = Properties.PrimaryKeys
+                .Select(GetPropertyType)
+                .Where(t => t.HasValue())
+                .ToList();
+
+            return keyTypes.Count switch
+            {
+                0 => null,
+                1 => keyTypes[0],
+                _ => $"({string.Join(", ", keyTypes)})"
+            };
+        }
+    }
+
     void IOptionVariable.Set(VariableDictionary variableDictionary)
     {
         variableDictionary.Set(VariableConstants.TableSchema, TableSchema);
         variableDictionary.Set(VariableConstants.TableName, TableName);
         variableDictionary.Set(VariableConstants.EntityName, EntityClass);
         variableDictionary.Set(VariableConstants.EntityPlural, EntityPlural);
+        variableDictionary.Set(VariableConstants.EntityKeyType, KeyType);
     }
 
     void IOptionVariable.Remove(VariableDictionary variableDictionary)
@@ -233,5 +261,14 @@ public class Entity : ModelBase, IOptionVariable
         variableDictionary.Remove(VariableConstants.TableName);
         variableDictionary.Remove(VariableConstants.EntityName);
         variableDictionary.Remove(VariableConstants.EntityPlural);
+        variableDictionary.Remove(VariableConstants.EntityKeyType);
+    }
+
+    private static string? GetPropertyType(Property property)
+    {
+        if (property.SystemTypeName.HasValue())
+            return property.SystemTypeName;
+
+        return property.SystemType?.ToType();
     }
 }

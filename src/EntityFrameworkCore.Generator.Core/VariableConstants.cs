@@ -6,5 +6,6 @@ public static class VariableConstants
     public const string TableName = "Table.Name";
     public const string EntityName = "Entity.Name";
     public const string EntityPlural = "Entity.Plural";
+    public const string EntityKeyType = "Entity.KeyType";
     public const string ModelName = "Model.Name";
 }

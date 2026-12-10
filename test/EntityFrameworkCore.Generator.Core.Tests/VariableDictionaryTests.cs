@@ -1,5 +1,6 @@
 using System;
 
+using EntityFrameworkCore.Generator.Extensions;
 using EntityFrameworkCore.Generator.Metadata.Generation;
 
 using Xunit;
@@ -120,5 +121,65 @@ public class VariableDictionaryTests
 
         Assert.Null(dictionary.Get(VariableConstants.EntityName));
         Assert.Null(dictionary.Get(VariableConstants.EntityPlural));
+    }
+
+    [Fact]
+    public void EntityKeyTypeSingleKey()
+    {
+        var dictionary = new VariableDictionary();
+
+        var entity = new Entity { EntityClass = "Person" };
+        entity.Properties.Add(new Property { PropertyName = "Id", SystemType = typeof(int), SystemTypeName = "int", IsPrimaryKey = true });
+        entity.Properties.Add(new Property { PropertyName = "Name", SystemType = typeof(string), SystemTypeName = "string", IsPrimaryKey = false });
+
+        dictionary.Set(entity);
+
+        Assert.Equal("int", dictionary.Get(VariableConstants.EntityKeyType));
+        Assert.Equal("EntityReadModel<int>", dictionary.Evaluate("EntityReadModel<{Entity.KeyType}>"));
+
+        dictionary.Remove(entity);
+
+        Assert.Null(dictionary.Get(VariableConstants.EntityKeyType));
+    }
+
+    [Fact]
+    public void EntityKeyTypeFallsBackToSystemType()
+    {
+        var dictionary = new VariableDictionary();
+
+        var entity = new Entity { EntityClass = "Person" };
+        entity.Properties.Add(new Property { PropertyName = "Id", SystemType = typeof(Guid), IsPrimaryKey = true });
+
+        dictionary.Set(entity);
+
+        Assert.Equal(typeof(Guid).ToType(), dictionary.Get(VariableConstants.EntityKeyType));
+    }
+
+    [Fact]
+    public void EntityKeyTypeCompositeKey()
+    {
+        var dictionary = new VariableDictionary();
+
+        var entity = new Entity { EntityClass = "UserRole" };
+        entity.Properties.Add(new Property { PropertyName = "UserId", SystemType = typeof(int), SystemTypeName = "int", IsPrimaryKey = true });
+        entity.Properties.Add(new Property { PropertyName = "RoleName", SystemType = typeof(string), SystemTypeName = "string", IsPrimaryKey = true });
+
+        dictionary.Set(entity);
+
+        Assert.Equal("(int, string)", dictionary.Get(VariableConstants.EntityKeyType));
+    }
+
+    [Fact]
+    public void EntityKeyTypeNoKey()
+    {
+        var dictionary = new VariableDictionary();
+
+        var entity = new Entity { EntityClass = "PersonView" };
+        entity.Properties.Add(new Property { PropertyName = "Name", SystemType = typeof(string), SystemTypeName = "string" });
+
+        dictionary.Set(entity);
+
+        Assert.Null(dictionary.Get(VariableConstants.EntityKeyType));
+        Assert.Equal("Base<>", dictionary.Evaluate("Base<{Entity.KeyType}>"));
     }
 }

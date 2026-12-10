@@ -39,6 +39,18 @@ The following are common variables to use in the configuration file
 
 `{Entity.Plural}` is the plural name of the current entity
 
+### Entity Key Type
+
+`{Entity.KeyType}` is the C# type of the current entity primary key.  For a single column key, this is the key property type, for example `int` or `System.Guid`.  For a composite key, this is a tuple of the key property types, for example `(int, string)`.  If the entity has no primary key, such as a view, the variable is empty.
+
+```YAML
+model:
+  read:
+    generate: true
+    name: '{Entity.Name}ReadModel'
+    baseClass: 'EntityReadModel<{Entity.KeyType}>'
+```
+
 ### Model Name
 
 `{Model.Name}` is the name of the current model
