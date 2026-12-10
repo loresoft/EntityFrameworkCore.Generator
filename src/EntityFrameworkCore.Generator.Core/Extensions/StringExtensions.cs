@@ -85,6 +85,20 @@ public static partial class StringExtensions
     }
 
     /// <summary>
+    /// Replaces Windows style <c>\</c> separators with the directory separator of the current platform.
+    /// </summary>
+    /// <param name="path">The path to normalize.</param>
+    /// <returns>The path using the platform directory separator.</returns>
+    [return: NotNullIfNotNull(nameof(path))]
+    public static string? NormalizePath(this string? path)
+    {
+        if (path.IsNullOrEmpty() || Path.DirectorySeparatorChar == '\\')
+            return path;
+
+        return path.Replace('\\', Path.DirectorySeparatorChar);
+    }
+
+    /// <summary>
     /// Does string contain both uppercase and lowercase characters?
     /// </summary>
     /// <param name="s">The value.</param>

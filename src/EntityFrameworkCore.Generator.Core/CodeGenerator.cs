@@ -72,7 +72,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = Options.Data.Query.Directory ?? "Data\\Queries";
             var file = entity.EntityClass + "Extensions.cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "query extensions", file);
 
@@ -91,7 +91,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = Options.Data.Mapping.Directory ?? "Data\\Mapping";
             var file = entity.MappingClass + ".cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapping", file);
 
@@ -110,7 +110,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = Options.Data.Entity.Directory ?? "Data\\Entities";
             var file = entity.EntityClass + ".cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "entity", file);
 
@@ -126,7 +126,7 @@ public partial class CodeGenerator : ICodeGenerator
 
         var directory = Options.Data.Context.Directory ?? "Data";
         var file = entityContext.ContextClass + ".cs";
-        var path = Path.Combine(directory, file);
+        var path = Path.Combine(directory, file).NormalizePath();
 
         LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "data context", file);
 
@@ -164,7 +164,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = GetModelDirectory(model) ?? "Data\\Models";
             var file = model.ModelClass + ".cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "model", file);
 
@@ -213,7 +213,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = Options.Model.Validator.Directory ?? "Data\\Validation";
             var file = model.ValidatorClass + ".cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "validation", file);
 
@@ -232,7 +232,7 @@ public partial class CodeGenerator : ICodeGenerator
 
         var directory = Options.Model.Mapper.InterfaceDirectory ?? "Data\\Mapper";
         var file = MapperInterfaceTemplate.InterfaceName + ".cs";
-        var path = Path.Combine(directory, file);
+        var path = Path.Combine(directory, file).NormalizePath();
 
         LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapper interface", file);
 
@@ -251,7 +251,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             var directory = Options.Model.Mapper.GetDirectory(mapper.MapperType) ?? "Data\\Mapper";
             var file = mapper.MapperClass + ".cs";
-            var path = Path.Combine(directory, file);
+            var path = Path.Combine(directory, file).NormalizePath();
 
             LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapper", file);
 

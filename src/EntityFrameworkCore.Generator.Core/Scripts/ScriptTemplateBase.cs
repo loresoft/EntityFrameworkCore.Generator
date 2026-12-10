@@ -47,7 +47,7 @@ public abstract partial class ScriptTemplateBase<TVariable>
         }
 
         // save file
-        var directory = TemplateOptions.Directory;
+        var directory = TemplateOptions.Directory.NormalizePath();
         var fileName = TemplateOptions.FileName;
 
         if (directory.IsNullOrEmpty() || fileName.IsNullOrEmpty())

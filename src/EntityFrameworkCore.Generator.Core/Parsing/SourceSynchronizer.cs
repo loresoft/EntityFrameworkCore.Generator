@@ -60,7 +60,7 @@ public partial class SourceSynchronizer
     private void UpdateFromModel(ModelParser parser, Model model, GeneratorOptions options)
     {
         var modelDirectory = GetModelDirectory(model, options) ?? "Data\\Models";
-        modelDirectory = NormalizeDirectory(modelDirectory);
+        modelDirectory = modelDirectory.NormalizePath();
 
         if (!Directory.Exists(modelDirectory))
             return;
@@ -106,7 +106,7 @@ public partial class SourceSynchronizer
 
     private void UpdateFromContext(EntityContext generatedContext, string? contextDirectory)
     {
-        contextDirectory = NormalizeDirectory(contextDirectory);
+        contextDirectory = contextDirectory.NormalizePath();
 
         if (generatedContext == null
             || contextDirectory == null
@@ -151,7 +151,7 @@ public partial class SourceSynchronizer
 
     private void UpdateFromMapping(EntityContext generatedContext, string? mappingDirectory)
     {
-        mappingDirectory = NormalizeDirectory(mappingDirectory);
+        mappingDirectory = mappingDirectory.NormalizePath();
 
         if (generatedContext == null
             || mappingDirectory == null
@@ -217,14 +217,6 @@ public partial class SourceSynchronizer
                 RenameRelationship(parsedRelationship, relationship);
             }
         }
-    }
-
-    private static string? NormalizeDirectory(string? directory)
-    {
-        if (directory.IsNullOrWhiteSpace() || Path.DirectorySeparatorChar == '\\')
-            return directory;
-
-        return directory.Replace('\\', Path.DirectorySeparatorChar);
     }
 
 
