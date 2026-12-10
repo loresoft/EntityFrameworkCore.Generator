@@ -75,7 +75,7 @@ public partial class ModelGenerator
 
         foreach (var view in databaseModel.Views)
         {
-            if (IsIgnored(view, _options.Database.Exclude.Tables))
+            if (!IsIncluded(view) || IsIgnored(view, _options.Database.Exclude.Tables))
             {
                 LogSkippingRelation(_logger, "View", view.Schema, view.Name);
                 continue;
@@ -96,6 +96,22 @@ public partial class ModelGenerator
         return entityContext;
     }
 
+    private bool IsIncluded(RelationBase relation)
+    {
+        var tables = _options.Database.Tables;
+        if (tables.Count == 0)
+            return true;
+
+        return tables.Any(table =>
+        {
+            var separator = table.IndexOf('.');
+            if (separator < 0)
+                return string.Equals(table, relation.Name, StringComparison.OrdinalIgnoreCase);
+
+            return string.Equals(table[..separator], relation.Schema, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(table[(separator + 1)..], relation.Name, StringComparison.OrdinalIgnoreCase);
+        });
+    }
 
     private Entity GetEntity(EntityContext entityContext, RelationBase relationSchema, bool processRelationships = true, bool processMethods = true)
     {
