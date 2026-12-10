@@ -55,6 +55,9 @@ public class GenerateTest : DatabaseTestBase
     [Fact]
     public async Task GenerateCommandSeparatesSharedProject()
     {
+        // start the fixture host so the connection string is set and the database is created
+        var services = Services;
+
         Assert.False(string.IsNullOrWhiteSpace(_databaseFixture.ConnectionString));
 
         var solutionDirectory = GetSolutionDirectory();
