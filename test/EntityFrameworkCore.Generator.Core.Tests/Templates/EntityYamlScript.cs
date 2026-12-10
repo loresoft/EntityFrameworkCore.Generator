@@ -23,7 +23,7 @@ public class EntityYamlScript
 
         CodeBuilder.Append("EntityClass: ").Append(Entity.EntityClass).AppendLine();
         CodeBuilder.Append("EntityNamespace: '").Append(Entity.EntityNamespace).AppendLine("'");
-        CodeBuilder.Append("EntityBaseClass: ").Append(Entity.EntityBaseClass).AppendLine();
+        CodeBuilder.Append("EntityBaseClass: ").Append(GeneratorOptions.Data.Entity.BaseClass).AppendLine();
 
         CodeBuilder.Append("ContextProperty: ").Append(Entity.ContextProperty).AppendLine();
 
@@ -36,7 +36,7 @@ public class EntityYamlScript
 
         CodeBuilder.Append("MapperClass: ").Append(Entity.MapperClass).AppendLine();
         CodeBuilder.Append("MapperNamespace: '").Append(Entity.MapperClass).AppendLine("'");
-        CodeBuilder.Append("MapperBaseClass: ").Append(Entity.MapperBaseClass).AppendLine();
+        CodeBuilder.Append("MapperBaseClass: ").Append(GeneratorOptions.Model.Mapper.BaseClass).AppendLine();
 
         CodeBuilder.Append("  IsView: ").Append(Entity.IsView.ToString()).AppendLine();
 

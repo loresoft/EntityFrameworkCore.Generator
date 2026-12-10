@@ -1,3 +1,5 @@
+using EntityFrameworkCore.Generator.Metadata.Generation;
+
 namespace EntityFrameworkCore.Generator.Options;
 
 /// <summary>
@@ -68,5 +70,20 @@ public class ModelOptions : OptionsBase
     /// The model validator options.
     /// </value>
     public ValidatorClassOptions Validator { get; }
+
+    /// <summary>
+    /// Gets the read, create or update model options for the specified <paramref name="modelType"/>.
+    /// </summary>
+    /// <param name="modelType">The type of model.</param>
+    /// <returns>The model options for the specified model type.</returns>
+    public ModelOptionsBase GetOptions(ModelType modelType)
+    {
+        return modelType switch
+        {
+            ModelType.Create => Create,
+            ModelType.Update => Update,
+            _ => Read
+        };
+    }
 
 }

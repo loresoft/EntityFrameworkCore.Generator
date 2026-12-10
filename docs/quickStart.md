@@ -1,137 +1,76 @@
 # Quick Start
 
-## Installation
+This guide walks through installing the tool, creating a configuration file and generating an Entity Framework Core model from an existing database.
 
-To install EntityFrameworkCore.Generator tool, run the following command in the console
+## 1. Install the Tool
 
 ```Shell
 dotnet tool install --global EntityFrameworkCore.Generator
 ```
 
-After the tool has been install, the `efg` command line will be available.  Run `efg --help` for command line options
+After the tool is installed, the `efg` command is available.  Run `efg --help` for command line options.
 
-## Generate Command
+## 2. Create the Configuration File
 
-Entity Framework Core Generator (efg) creates source code files from a database schema. To generate the files with no configuration, run the following
-
-```Shell
-efg generate -c <ConnectionString>
-```
-
-Replace `<ConnectionString>` with a valid database connection string.
-
-### Generation Output
-
-The `generate` command will create the follow files and directory structure by default.  The root directory defaults to the current working directory.  Most of the output names and locations can be customized in the [configuration file](configuration.md)
-
-#### Data Context Output
-
-The EntityFramework DbContext file will be created in the root directory.
-
-#### Entities Output
-
-The entities directory will contain the generated source file for entity class representing each table.
-
-#### Mapping Output
-
-The mapping directory contains a fluent mapping class to map each entity to its table.
-
-## Initialize Command
-
-The `initialize` command is used to create the configuration yaml file and optionally set the [connection string](connectionString.md). The configuration file has many options to configure the generated output.  See the [configuration file](configuration.md) documentation for more details.
-
-The following command will create an initial `generation.yaml` configuration file as well as setting a user secret to store the connection string.
+From the root directory of the project that will contain the generated code, run the `initialize` command.
 
 ```Shell
-efg initialize -c <ConnectionString>
+efg initialize -c "<ConnectionString>" -p <Provider>
 ```
 
-When a `generation.yaml` configuration file exists, you can run `efg generate` in the same directory to generate the source using that configuration file.
+Replace `<ConnectionString>` with a valid database connection string and `<Provider>` with one of `SqlServer`, `PostgreSQL`, `MySQL`, `Sqlite` or `Oracle`.  The provider defaults to `SqlServer`.
 
-## Regeneration
+This creates a `generation.yml` [configuration file](configuration.md) in the current directory with the following defaults
 
-Entity Framework Core Generator supports safe regeneration via region replacement and source code parsing.  A typical workflow for a project requires many database changes and updates.  Being able to regenerate the entities and associated files is a huge time saver.
+- the project namespace is set to the current directory name
+- nullable reference types and file-scoped namespaces are enabled
+- query extensions, read/create/update models, validators and mapper profiles are enabled
 
-### Region Replacement
+!!! warning
+    Unless a user secrets ID is set, the connection string is saved in plain text in `generation.yml`.  To keep it out of source control, store it in the user secrets file instead.  See [Database Connection](connectionString.md).
 
-All the templates output a region on first generation.  On future regeneration, only the regions are replaced.  This keeps any other changes you've made to the source file.
+    ```Shell
+    efg initialize -c "<ConnectionString>" -p <Provider> --id <UserSecretsId>
+    ```
 
-Example of a generated entity class
+Review `generation.yml` and adjust namespaces, directories and the templates you want to generate.
 
-```C#
-public partial class Status
-{
-    public Status()
-    {
-        #region Generated Constructor
-        Tasks = new HashSet<Task>();
-        #endregion
-    }
+## 3. Generate the Source Files
 
-    #region Generated Properties
-    public int Id { get; set; }
-
-    public string Name { get; set; }
-
-    public string Description { get; set; }
-
-    public int DisplayOrder { get; set; }
-
-    public bool IsActive { get; set; }
-
-    public DateTimeOffset Created { get; set; }
-
-    public string CreatedBy { get; set; }
-
-    public DateTimeOffset Updated { get; set; }
-
-    public string UpdatedBy { get; set; }
-
-    public Byte[] RowVersion { get; set; }
-    #endregion
-
-    #region Generated Relationships
-    public virtual ICollection<Task> Tasks { get; set; }
-    #endregion
-}
-```
-
-When the `generate` command is re-run, the `Generated Constructor`, `Generated Properties` and `Generated Relationships` regions will be replace with the current output of the template.  Any other changes outside those regions will be safe.
-
-### Source Parsing
-
-In order to capture and preserve Entity, Property and DbContext renames, the `generate` command parses any existing mapping and DbContext class to capture how things are named.  This allows you to use the full extend of Visual Studio's refactoring tools to rename things as you like.  Then, when regenerating, those changes won't be lost.
-
-## Database Providers
-
-Entity Framework Core Generator supports the following databases.
-
-- SQL Server
-- PostgreSQL
-- MySQL
-- Sqlite
-- Oracle
-
-The provider can be set via command line or via the [configuration file](configuration.md).
-
-Set via command line
+Run the `generate` command in the directory that contains `generation.yml`.
 
 ```Shell
-efg generate -c <ConnectionString> -p <Provider>
+efg generate
 ```
 
-Set in configuration file
+With the configuration created by `initialize`, the following files are generated, where `{Context}` is the database name followed by `Context` and `{Entity}` is created for each table or view.
 
-```YAML
-database:
-  connectionString: 'Data Source=(local);Initial Catalog=Tracker;Integrated Security=True'
-  provider: SqlServer
+```Text
+Data/
+  {Context}.cs                     DbContext with a DbSet for each entity
+  Entities/{Entity}.cs             entity class for each table or view
+  Mapping/{Entity}Map.cs           fluent mapping configuration
+  Queries/{Entity}Extensions.cs    query extension methods
+Domain/
+  Models/{Entity}ReadModel.cs      read view model
+  Models/{Entity}CreateModel.cs    create view model
+  Models/{Entity}UpdateModel.cs    update view model
+  Validation/{Model}Validator.cs   FluentValidation validators
+  Mapping/{Entity}Profile.cs       AutoMapper profile
 ```
 
-## Database Schema
+Most of the names and locations can be customized in the [configuration file](configuration.md).
 
-The database schema is loaded from [SchemaSaurus](https://github.com/loresoft/SchemaSaurus) for each supported provider.
+## 4. Add Package References
 
-## View Models
+The generated code needs the following packages in the project that contains it
 
-Entity Framework Core Generator supports generating [Read](md/read.md), [Create](md/create.md) and [Update](md/update.md) view models from an entity.  Many projects rely on view models to shape data.  The model templates can be used to quickly get the basic view models created.  The model templates also support regeneration so any database change can easily be sync'd to the view models.
+- The Entity Framework Core provider for your database, for example `Microsoft.EntityFrameworkCore.SqlServer`
+- `FluentValidation` when validators are generated
+- `AutoMapper` when mapper profiles are generated
+
+If `project.nullable` is `true`, enable nullable reference types in the project as well.
+
+## 5. Regenerate After Database Changes
+
+When the database schema changes, run `efg generate` again.  Only the generated regions of existing files are replaced, so code you add outside those regions is preserved, as are entity and property renames.  See [Regeneration](regeneration.md) for details.

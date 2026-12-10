@@ -16,6 +16,8 @@ public class ModelYamlScript
 
     public Model Model { get; set; } = null!;
 
+    public ModelOptionsBase ModelOptions => GeneratorOptions.Model.GetOptions(Model.ModelType);
+
 
 
     public string WriteCode()
@@ -25,10 +27,10 @@ public class ModelYamlScript
         CodeBuilder.Append("ModelClass: ").Append(Model.ModelClass).AppendLine();
         CodeBuilder.Append("ModelType: ").Append(Model.ModelType.ToString()).AppendLine();
         CodeBuilder.Append("ModelNamespace: '").Append(Model.ModelNamespace).AppendLine("'");
-        CodeBuilder.Append("ModelBaseClass: ").Append(Model.ModelBaseClass).AppendLine();
+        CodeBuilder.Append("ModelBaseClass: ").Append(ModelOptions.BaseClass).AppendLine();
         CodeBuilder.Append("ValidatorNamespace: '").Append(Model.ValidatorNamespace).AppendLine("'");
         CodeBuilder.Append("ValidatorClass: ").Append(Model.ValidatorClass).AppendLine();
-        CodeBuilder.Append("ValidatorBaseClass: ").Append(Model.ValidatorBaseClass).AppendLine();
+        CodeBuilder.Append("ValidatorBaseClass: ").Append(GeneratorOptions.Model.Validator.BaseClass).AppendLine();
 
         using (CodeBuilder.Indent())
             GenerateProperties();

@@ -50,11 +50,9 @@ public partial class ModelGenerator
         contextClass = _namer.UniqueClassName(contextClass);
 
         string contextNamespace = _options.Data.Context.Namespace ?? "Data";
-        string contextBaseClass = _options.Data.Context.BaseClass ?? "DbContext";
 
         entityContext.ContextClass = contextClass;
         entityContext.ContextNamespace = contextNamespace;
-        entityContext.ContextBaseClass = contextBaseClass;
 
         foreach (var table in databaseModel.Tables)
         {
@@ -138,7 +136,6 @@ public partial class ModelGenerator
         var pluralName = entityClass.Pluralize(false);
 
         var entityNamespace = _options.Data.Entity.Namespace ?? "Data.Entities";
-        var entiyBaseClass = _options.Data.Entity.BaseClass;
 
         var mappingName = entityClass + "Map";
         mappingName = _namer.UniqueClassName(mappingName);
@@ -152,7 +149,6 @@ public partial class ModelGenerator
         entity.EntityClass = entityClass;
         entity.EntityPlural = pluralName;
         entity.EntityNamespace = entityNamespace;
-        entity.EntityBaseClass = entiyBaseClass;
 
         entity.MappingClass = mappingName;
         entity.MappingNamespace = mappingNamespace;
@@ -569,7 +565,6 @@ public partial class ModelGenerator
 
             entity.MapperClass = mapperClass;
             entity.MapperNamespace = mapperNamespace;
-            entity.MapperBaseClass = _options.Model.Mapper.BaseClass;
         }
 
         _options.Variables.Remove(entity);
@@ -587,10 +582,6 @@ public partial class ModelGenerator
             ? options.Namespace
             : _options.Model.Shared.Namespace;
 
-        var modelHeader = options.Header.HasValue()
-            ? options.Header
-            : _options.Model.Shared.Header;
-
         modelNamespace ??= "Data.Models";
 
         var modelClass = ToLegalName(options.Name);
@@ -600,11 +591,8 @@ public partial class ModelGenerator
         {
             Entity = entity,
             ModelType = modelType,
-            ModelBaseClass = options.BaseClass,
             ModelNamespace = modelNamespace,
-            ModelClass = modelClass,
-            ModelAttributes = options.Attributes,
-            ModelHeader = modelHeader
+            ModelClass = modelClass
         };
 
         foreach (var property in entity.Properties)
@@ -621,7 +609,6 @@ public partial class ModelGenerator
         var validatorClass = ToLegalName(_options.Model.Validator.Name);
         validatorClass = _namer.UniqueModelName(validatorNamespace, validatorClass);
 
-        model.ValidatorBaseClass = _options.Model.Validator.BaseClass;
         model.ValidatorClass = validatorClass;
         model.ValidatorNamespace = validatorNamespace;
 

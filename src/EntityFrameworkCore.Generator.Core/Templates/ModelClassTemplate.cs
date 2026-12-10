@@ -7,18 +7,24 @@ namespace EntityFrameworkCore.Generator.Templates;
 public class ModelClassTemplate : CodeTemplateBase
 {
     private readonly Model _model;
+    private readonly ModelOptionsBase _modelOptions;
 
     public ModelClassTemplate(Model model, GeneratorOptions options) : base(options)
     {
         _model = model;
+        _modelOptions = options.Model.GetOptions(model.ModelType);
     }
 
     public override string WriteCode()
     {
         CodeBuilder.Clear();
 
-        if (_model.ModelHeader.HasValue())
-            CodeBuilder.AppendLine(_model.ModelHeader).AppendLine();
+        var modelHeader = _modelOptions.Header.HasValue()
+            ? _modelOptions.Header
+            : Options.Model.Shared.Header;
+
+        if (modelHeader.HasValue())
+            CodeBuilder.AppendLine(modelHeader).AppendLine();
 
         CodeBuilder.AppendLine("using System;");
         CodeBuilder.AppendLine("using System.Collections.Generic;");
@@ -57,17 +63,18 @@ public class ModelClassTemplate : CodeTemplateBase
         {
             GenerateClassDocumentation();
         }
-        if (_model.ModelAttributes.HasValue())
+        var modelAttributes = _modelOptions.Attributes;
+        if (modelAttributes.HasValue())
         {
-            CodeBuilder.AppendLine(_model.ModelAttributes);
+            CodeBuilder.AppendLine(modelAttributes);
         }
         CodeBuilder.AppendLine($"public partial class {modelClass}");
 
-        if (_model.ModelBaseClass.HasValue())
+        var modelBase = _modelOptions.BaseClass;
+        if (modelBase.HasValue())
         {
-            var modelBase = _model.ModelBaseClass.ToSafeName();
             using (CodeBuilder.Indent())
-                CodeBuilder.AppendLine($": {modelBase}");
+                CodeBuilder.AppendLine($": {modelBase.ToSafeName()}");
         }
 
         CodeBuilder.AppendLine("{");
@@ -172,12 +179,6 @@ public class ModelClassTemplate : CodeTemplateBase
 
     private bool ShouldDocument()
     {
-        if (_model.ModelType == ModelType.Create)
-            return Options.Model.Create.Document;
-
-        if (_model.ModelType == ModelType.Update)
-            return Options.Model.Update.Document;
-
-        return Options.Model.Read.Document;
+        return _modelOptions.Document;
     }
 }

@@ -1,33 +1,55 @@
 # Database Connection
 
-Entity Framework Core Generator tool supports several different ways to connect to the database.
+Entity Framework Core Generator can read the database connection string from the command line, the configuration file or the user secrets file.
 
-## Command Line Connection String
+## Resolution Order
 
-The database connection string can be passed in via command line using the `-c <ConnectionString>` argument.  Using the command line argument overrides all other connection strings.
+The connection string is resolved in the following order.  The first value found is used.
 
-## Configuration Yaml file
+1. The `-c <ConnectionString>` command line option
+2. `database.connectionString` in the configuration file
+3. The `database.connectionName` key in the user secrets file identified by `database.userSecretsId`
 
-The connection string can be stored in the configuration yaml file under the `database/connectionString` section.
+If no connection string is found, the `generate` command fails with `Could not find connection string.`
+
+## Command Line
+
+Pass the connection string with the `-c` option.  The command line value overrides all other connection strings.
+
+```Shell
+efg generate -c "Data Source=(local);Initial Catalog=Tracker;Integrated Security=True"
+```
+
+## Configuration File
+
+The connection string can be stored in the configuration file under `database.connectionString`.
 
 ```YAML
 database:
   connectionString: 'Data Source=(local);Initial Catalog=Tracker;Integrated Security=True'
 ```
 
-Use the the `database/connectionString` configuration with caution.  You don't want to have a database user name and password stored in clear text when its committed to source control.
+!!! warning
+    Use `database.connectionString` with caution.  Don't commit a database user name and password in clear text to source control.
 
-## User Secret Manager
+## User Secrets
 
-Entity Framework Core Generator supports reading the connection string from the user secrets file.  The Secret Manager tool stores sensitive data in the user secrets file. User secrets are stored in a separate location from the project tree. The user secrets are associated with a specific user secret identifier. The user secrets aren't checked into source control.
+The connection string can be read from the .NET user secrets file.  User secrets are stored in your user profile, separate from the project tree, so they aren't checked into source control.  Each secrets file is identified by a user secrets ID.
 
-Create a user secret with the `efg initialize` command.  The command will create a configuration yaml file if it doesn't exist, then it will update the user secret file with the supplied connection.  Finally it will update the configuration yaml with a `connectionName` and `userSecretsId` if they aren't set.
+The easiest way to store the connection string as a user secret is with the `initialize` command and the `--id` option.
 
 ```Shell
-efg initialize -c <ConnectionString>
+efg initialize -c "<ConnectionString>" --id "984ef0cf-2b22-4fd1-876d-e01499da4c1f"
 ```
 
-To configure how Entity Framework Core Generator reads the user secret file, set the following in the configuration yaml file.
+This creates the configuration file if it doesn't exist, saves the connection string to the user secrets file, and sets `connectionName` and `userSecretsId` in the configuration file.  Any `connectionString` in the configuration file is removed, because it would take precedence over the user secret.  The connection name defaults to `ConnectionStrings:Generator` and can be changed with the `--name` option.
+
+Once `userSecretsId` is set in the configuration file, later `efg initialize -c <ConnectionString>` runs update the user secret without needing `--id` again.
+
+!!! note
+    If no user secrets ID is passed with `--id` or set in the configuration file, `initialize` saves the connection string in plain text in the configuration file.
+
+To configure how the user secrets file is read, set the following in the configuration file.
 
 ```YAML
 database:
@@ -35,13 +57,13 @@ database:
   userSecretsId: '984ef0cf-2b22-4fd1-876d-e01499da4c1f'
 ```
 
-The connection string can also be store in the user secret file using the .NET Core `dotnet-user-secrets` nuget tool.
+The connection string can also be stored with the `dotnet user-secrets` command.
 
 ```Shell
 dotnet user-secrets set "ConnectionStrings:Generator" "Data Source=(local);Initial Catalog=Tracker;Integrated Security=True" --id "984ef0cf-2b22-4fd1-876d-e01499da4c1f"
 ```
 
-The `userSecretsId` can be shared with your .NET Core Project.
+The `userSecretsId` can be shared with your .NET project, so the application and the generator read the same secrets file.
 
 ```XML
 <PropertyGroup>
@@ -49,6 +71,4 @@ The `userSecretsId` can be shared with your .NET Core Project.
 </PropertyGroup>
 ```
 
-Read more about user secrets in the ASP.NET Core documentation
-
-[Secret Manager](https://learn.microsoft.com/aspnet/core/security/app-secrets#secret-manager)
+Read more about user secrets in the ASP.NET Core documentation: [Safe storage of app secrets in development](https://learn.microsoft.com/aspnet/core/security/app-secrets)

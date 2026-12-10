@@ -266,6 +266,44 @@ public class ModelGeneratorTests
     }
 
     [Fact]
+    public void ModelScriptTemplateExposesModelOptions()
+    {
+        var outputDirectory = Path.Combine(Path.GetTempPath(), $"efg-script-{Guid.NewGuid():N}");
+        var templatePath = Path.Combine(outputDirectory, "model.csx");
+        var outputPath = Path.Combine(outputDirectory, "model.txt");
+        Directory.CreateDirectory(outputDirectory);
+        File.WriteAllText(templatePath, "return ModelOptions.BaseClass;");
+
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Model.Read.BaseClass = "ReadModel<{Model.Name}>";
+        generatorOptions.Model.Update.BaseClass = "UpdateModel<{Model.Name}>";
+
+        var templateOptions = new TemplateOptions(generatorOptions.Variables, null)
+        {
+            TemplatePath = templatePath,
+            Directory = outputDirectory,
+            FileName = Path.GetFileName(outputPath),
+            Overwrite = true
+        };
+
+        var model = new Model { ModelClass = "TestUpdateModel", ModelType = ModelType.Update };
+        var scriptTemplate = new ModelScriptTemplate(NullLoggerFactory.Instance, generatorOptions, templateOptions);
+
+        generatorOptions.Variables.Set(model);
+        scriptTemplate.RunScript(model);
+        generatorOptions.Variables.Remove(model);
+
+        try
+        {
+            Assert.Equal("UpdateModel<TestUpdateModel>", File.ReadAllText(outputPath));
+        }
+        finally
+        {
+            Directory.Delete(outputDirectory, true);
+        }
+    }
+
+    [Fact]
     public void GenerateCheckNameCase()
     {
         var generatorOptions = new GeneratorOptions();
@@ -688,6 +726,92 @@ public class ModelGeneratorTests
     }
 
     [Fact]
+    public void GenerateEntityBaseClassWithEntityVariables()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Entity.BaseClass = "IHaveIdentifier<{Entity.KeyType}>, INamed<{Entity.Name}>, ITable<{Table.Name}>";
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "Person",
+                    column => ConfigureColumn(column, "Id", false, "int", 1),
+                    column => ConfigureColumn(column, "Name", false, "varchar(50)", 2))
+                .WithPrimaryKey("PK_Person", true, new ColumnReference { ColumnName = "Id" }),
+            table => ConfigureTable(table, "dbo", "UserRole",
+                    column => ConfigureColumn(column, "UserId", false, "int", 1),
+                    column => ConfigureColumn(column, "RoleName", false, "varchar(50)", 2))
+                .WithPrimaryKey("PK_UserRole", true,
+                    new ColumnReference { ColumnName = "UserId" },
+                    new ColumnReference { ColumnName = "RoleName" }));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+
+        // variables are evaluated when the class is written
+        var person = Assert.Single(result.Entities, e => e.EntityClass == "Person");
+
+        generatorOptions.Variables.Set(person);
+        var personCode = new EntityClassTemplate(person, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(person);
+
+        Assert.Contains(": IHaveIdentifier<int>, INamed<Person>, ITable<Person>", personCode);
+
+        var userRole = Assert.Single(result.Entities, e => e.EntityClass == "UserRole");
+
+        generatorOptions.Variables.Set(userRole);
+        var userRoleCode = new EntityClassTemplate(userRole, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(userRole);
+
+        Assert.Contains(": IHaveIdentifier<(int, string)>, INamed<UserRole>, ITable<UserRole>", userRoleCode);
+    }
+
+    [Fact]
+    public void GenerateModelBaseClassAndAttributesWithModelVariables()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Model.Read.Generate = true;
+        generatorOptions.Model.Read.BaseClass = "EntityReadModel<{Entity.KeyType}>, IModel<{Model.Name}>";
+        generatorOptions.Model.Read.Attributes = "[Register<{Model.Name}>]";
+        generatorOptions.Model.Read.Header = "// {Model.Name} for {Entity.Name}";
+        generatorOptions.Model.Create.Generate = true;
+        generatorOptions.Model.Mapper.BaseClass = "Profile<{Entity.Name}, {Entity.KeyType}>";
+        generatorOptions.Model.Validator.BaseClass = "AbstractValidator<{Model.Name}>";
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "Person",
+                    column => ConfigureColumn(column, "Id", false, "int", 1),
+                    column => ConfigureColumn(column, "Name", false, "varchar(50)", 2))
+                .WithPrimaryKey("PK_Person", true, new ColumnReference { ColumnName = "Id" }));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var readModel = Assert.Single(entity.Models, m => m.ModelType == ModelType.Read);
+        var createModel = Assert.Single(entity.Models, m => m.ModelType == ModelType.Create);
+
+        generatorOptions.Variables.Set(entity);
+
+        generatorOptions.Variables.Set(readModel);
+        var modelCode = new ModelClassTemplate(readModel, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(readModel);
+
+        generatorOptions.Variables.Set(createModel);
+        var validatorCode = new ValidatorClassTemplate(createModel, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(createModel);
+
+        var mapperCode = new MapperClassTemplate(entity, generatorOptions).WriteCode();
+
+        generatorOptions.Variables.Remove(entity);
+
+        Assert.StartsWith("// PersonReadModel for Person", modelCode);
+        Assert.Contains("[Register<PersonReadModel>]", modelCode);
+        Assert.Contains(": EntityReadModel<int>, IModel<PersonReadModel>", modelCode);
+        Assert.Contains(": AbstractValidator<PersonCreateModel>", validatorCode);
+        Assert.Contains(": Profile<Person, int>", mapperCode);
+    }
+
+    [Fact]
     public void GenerateValidatorUsesNotNullForRequiredStrings()
     {
         var generatorOptions = new GeneratorOptions();
@@ -862,7 +986,6 @@ public class ModelGeneratorTests
         {
             ContextNamespace = "TestDatabase.Data",
             ContextClass = "TestDatabaseContext",
-            ContextBaseClass = "DbContext",
             DatabaseName = "Test & Reporting"
         };
         entityContext.Entities.Add(new Entity

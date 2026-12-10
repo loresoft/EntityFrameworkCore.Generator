@@ -1,6 +1,8 @@
 # Script Templates
 
-Entity Framework Core Generator supports external csx script templates.  Script templates allow you to create custom templates to generate code based on the database model.
+Entity Framework Core Generator supports external C# script (`.csx`) templates.  Script templates let you generate custom files from the database model, such as API controllers, TypeScript types or documentation.
+
+A script is compiled with the [Roslyn scripting API](https://github.com/dotnet/roslyn/blob/main/docs/wiki/Scripting-API-Samples.md) and must return a `string`, which is the content written to the output file.  The last expression in the script is the return value.  The `System`, `System.Collections.Generic`, `System.Linq`, `System.Text`, `EntityFrameworkCore.Generator.Extensions`, `EntityFrameworkCore.Generator.Metadata.Generation` and `EntityFrameworkCore.Generator.Options` namespaces are imported automatically.
 
 ## Script Global Variables
 
@@ -8,15 +10,19 @@ The script execution context contains the following global variables
 
 ### GeneratorOptions
 
-The generator options containing all the setting for the generator.
+The generator options containing all the settings for the generator.
 
 ### TemplateOptions
 
-Options for the current template loaded from the overall generator options
+Options for the current template loaded from the `script` section of the configuration file, including the custom `Parameters` dictionary.
 
 ### CodeBuilder
 
 A string builder that supports indentation for writing code
+
+### Variables
+
+Settings from the configuration file, such as base classes, attributes and headers, are read from `GeneratorOptions`.  The current entity and model variables are set while a script runs, so reading a setting like `GeneratorOptions.Data.Entity.BaseClass` returns the value with variables such as `{Entity.KeyType}` already evaluated.
 
 ## Script Types
 
@@ -37,7 +43,7 @@ public string WriteCode()
 
     CodeBuilder.Append("EntityClass: ").Append(Entity.EntityClass).AppendLine();
     CodeBuilder.Append("EntityNamespace: '").Append(Entity.EntityNamespace).AppendLine("'");
-    CodeBuilder.Append("EntityBaseClass: ").Append(Entity.EntityBaseClass).AppendLine();
+    CodeBuilder.Append("EntityBaseClass: ").Append(GeneratorOptions.Data.Entity.BaseClass).AppendLine();
 
     CodeBuilder.Append("ContextProperty: ").Append(Entity.ContextProperty).AppendLine();
 
@@ -49,8 +55,8 @@ public string WriteCode()
     CodeBuilder.Append("MappingNamespace: '").Append(Entity.MappingNamespace).AppendLine("'");
 
     CodeBuilder.Append("MapperClass: ").Append(Entity.MapperClass).AppendLine();
-    CodeBuilder.Append("MapperNamespace: '").Append(Entity.MapperClass).AppendLine("'");
-    CodeBuilder.Append("MapperBaseClass: ").Append(Entity.MapperBaseClass).AppendLine();
+    CodeBuilder.Append("MapperNamespace: '").Append(Entity.MapperNamespace).AppendLine("'");
+    CodeBuilder.Append("MapperBaseClass: ").Append(GeneratorOptions.Model.Mapper.BaseClass).AppendLine();
 
     CodeBuilder.Append("IsView: ").Append(Entity.IsView).AppendLine();
 
@@ -107,7 +113,7 @@ WriteCode()
 
 ### Model Script Template
 
-Model script templates have a global variable of `Model` that contains the current model being generated.  Use this script type to generate something that applies to each model.
+Model script templates have a global variable of `Model` that contains the current model being generated, and a global variable of `ModelOptions` that contains the read, create or update model options for the current model.  Use this script type to generate something that applies to each model.  Model scripts run once for each generated read, create and update model, so at least one of the model templates must be enabled.
 
 Example Model Template
 
@@ -119,10 +125,10 @@ public string WriteCode()
     CodeBuilder.Append("ModelClass: ").Append(Model.ModelClass).AppendLine();
     CodeBuilder.Append("ModelType: ").Append(Model.ModelType).AppendLine();
     CodeBuilder.Append("ModelNamespace: '").Append(Model.ModelNamespace).AppendLine("'");
-    CodeBuilder.Append("ModelBaseClass: ").Append(Model.ModelBaseClass).AppendLine();
+    CodeBuilder.Append("ModelBaseClass: ").Append(ModelOptions.BaseClass).AppendLine();
     CodeBuilder.Append("ValidatorNamespace: '").Append(Model.ValidatorNamespace).AppendLine("'");
     CodeBuilder.Append("ValidatorClass: ").Append(Model.ValidatorClass).AppendLine();
-    CodeBuilder.Append("ValidatorBaseClass: ").Append(Model.ValidatorBaseClass).AppendLine();
+    CodeBuilder.Append("ValidatorBaseClass: ").Append(GeneratorOptions.Model.Validator.BaseClass).AppendLine();
 
     CodeBuilder.Append("Properties:").AppendLine();
     using (CodeBuilder.Indent())
@@ -195,30 +201,59 @@ script:
       merge: true
 ```
 
-### TemplatePath
+### templatePath
 
-The file path to the script template. *Variables Supported*
+The file path to the script template.  Relative paths are resolved from the current directory.  *Variables Supported*
 
-### FileName
+### fileName
 
-The file name to save script output. *Variables Supported*
+The file name to save script output.  *Variables Supported*
 
-### Namespace
+### directory
 
-The namespace for the script template. *Variables Supported*
+The directory location to write script template output.  *Variables Supported*
 
-#### BaseClass
+### namespace
 
-The base class for the script template.  *Variables Supported*
+A namespace value the script can read from `TemplateOptions.Namespace`.  *Variables Supported*
 
-#### Directory
+### baseClass
 
-The directory location to write script template output. *Variables Supported*
+A base class value the script can read from `TemplateOptions.BaseClass`.  *Variables Supported*
 
-#### Overwrite
+### overwrite
 
-Flag indicating whether to overwrite existing file. Default: `false`
+Flag indicating whether to overwrite an existing file.  Default: `false`
 
-#### Merge
+### merge
 
-Flag indicating whether to merge regions with existing file. Default: `false`
+Flag indicating whether to merge the generated regions into an existing file.  Default: `false`
+
+How an existing output file is handled depends on `overwrite` and `merge`
+
+| overwrite | merge | Existing file |
+| --------- | ----- | ------------- |
+| `false` | `false` | Skipped, the file is only created once |
+| `false` | `true` | Only the `#region` blocks output by the script are replaced, see [Regeneration](regeneration.md) |
+| `true` | any | Replaced with the script output |
+
+### parameters
+
+A dictionary of custom values passed to the script as `TemplateOptions.Parameters`.  Use parameters to reuse one script with different settings.
+
+```YAML
+script:
+  context:
+    - templatePath: '.\Templates\context.csx'
+      fileName: 'ContextInfo.cs'
+      directory: '{Project.Directory}\Domain'
+      parameters:
+        ClassName: 'ContextInfo'
+        Author: 'Generator'
+```
+
+```c#
+var className = TemplateOptions.Parameters.TryGetValue("ClassName", out var value)
+    ? value
+    : "ContextInfo";
+```

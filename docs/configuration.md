@@ -1,10 +1,41 @@
 # Configuration File
 
-The configuration yaml file controls various settings on how the source files are generated. The default configuration file name is `generation.yml`.
+The configuration yaml file controls how the source files are generated.  The default configuration file name is `generation.yml`.  Use the `-f` command line option to load a different file name.
+
+Create the file with the [initialize command](commands.md#initialize-command), then edit it as needed.  The `generate` command uses built-in defaults for any option that isn't set in the file.
+
+## Defaults
+
+The query extension, read, create, update, validator and mapper templates are off by default.  Set `generate: true` in their section to turn them on.  A configuration file created by `efg initialize` turns all of them on.
+
+The data context, entity and mapping templates are always generated.
 
 ## Variables
 
-The configuration file support self referencing variables. Variables are case insensitive. See reference below for usage.
+The configuration file supports self referencing variables such as `{Project.Namespace}` and `{Entity.Name}`.  Variables are case insensitive.  See [Configuration Variables](variables.md) for the full list.
+
+## Match Expressions
+
+The `exclude`, `include` and `renaming` lists contain match expressions.  An expression is either `exact`, a case-sensitive string comparison, or `regex`, a regular expression.  A plain string value is treated as a regular expression.
+
+```YAML
+database:
+  exclude:
+    tables:
+      - exact: dbo.SchemaVersions   # exact match
+      - regex: ^dbo\.Temp           # regular expression match
+      - ^dbo\.Temp                  # plain string, same as regex
+```
+
+The value each expression is matched against depends on the list
+
+| List | Matched value | Example |
+| ---- | ------------- | ------- |
+| `database.exclude.tables` | `Schema.Table` | `dbo.SchemaVersions` |
+| `database.exclude.columns` | `Schema.Table.Column` | `dbo.User.Password` |
+| `database.exclude.relationships` | `Schema.PrincipalTable.ForeignKey` | `dbo.User.FK_Task_User_AssignedId` |
+| `model.*.include.entities`, `model.*.exclude.entities` | entity class name | `User` |
+| `model.*.include.properties`, `model.*.exclude.properties` | `Entity.Property` | `User.PasswordHash` |
 
 ## Reference
 
@@ -22,7 +53,7 @@ project:
   # use file scoped namespaces
   fileScopedNamespace: true
 #---------------------------------#
-# data section -  Used for configuring database connections
+# database section -  Used for configuring database connections
 #---------------------------------#
 database:
   # the connection string to the database
@@ -56,6 +87,10 @@ database:
     columns:
       - exact: dbo.User.Password
       - regex: dbo\.User\.Password$
+    # list of expressions for relationships to exclude, source is Schema.PrincipalTableName.ForeignKeyName
+    relationships:
+      - exact: dbo.User.FK_Task_User_AssignedId
+      - regex: \.FK_Audit_
 
 
   # table naming hint for how existing tables are named.  Default: Singular
@@ -83,6 +118,8 @@ data:
   entity:
     namespace: '{Project.Namespace}.Data.Entities'  # the entity class namespace
     directory: '{Project.Directory}\Data\Entities'  # the entity class output directory
+    # the entity base class and interfaces, supports variables such as {Entity.Name} and {Entity.KeyType}
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
 
     # how to generate entity class names from the table name.  Default: Singular
     entityNaming: Preserve|Plural|Singular
@@ -136,11 +173,11 @@ data:
 
   # query extension class file configuration
   query:
-    generate: true          # generate query extension class files
+    generate: true          # generate query extension class files.  Default: false
     indexPrefix: By         # Prefix for queries built from an index
     uniquePrefix: GetBy     # Prefix for queries built from unique indexes
-    namespace: '{Project.Namespace}.Data.Queries'   # the mapping class namespace
-    directory: '{Project.Directory}\Data\Queries'   # the mapping class output directory
+    namespace: '{Project.Namespace}.Data.Queries'   # the query extension class namespace
+    directory: '{Project.Directory}\Data\Queries'   # the query extension class output directory
     #include XML documentation
     document: false
     # file header
@@ -153,9 +190,19 @@ model:
   # shared options between read, create and update models
   shared:
     namespace: '{Project.Namespace}.Domain.Models' # the model class namespace
-    directory: '{Project.Directory}\Domain\Models' # the mapping class output directory
+    directory: '{Project.Directory}\Domain\Models' # the model class output directory
     # file header
     header: '#pragma warning disable IDE0130 // Namespace does not match folder structure'
+
+    # regular expression of entities and properties to include in all models, include takes precedence over exclude
+    include:
+      # list of regular expressions of entity names
+      entities:
+        - 'User'
+
+      # list of regular expressions of property names, source is Entity.Property
+      properties:
+        - 'User\.DisplayName$'
 
     # regular expression of entities and properties to exclude in all models
     exclude:
@@ -171,60 +218,80 @@ model:
 
   # read view model class configuration
   read:
-    generate: true                  # generate read model class files
+    generate: true                  # generate read model class files.  Default: false
     name: '{Entity.Name}ReadModel'  # the read model class name
-    baseClass: EntityReadModel      # the read model base class
-    namespace: '{Project.Namespace}.Domain.Models'
-    directory: '{Project.Directory}\Domain\Models'
+    baseClass: 'EntityReadModel<{Entity.KeyType}>'  # the read model base class
+    attributes: '[Equatable]'       # attributes to add to the read model class
+    namespace: '{Project.Namespace}.Domain.Models'  # overrides model.shared.namespace when set
+    directory: '{Project.Directory}\Domain\Models'  # overrides model.shared.directory when set
+    document: false                 # include XML documentation
     # Multi-line file header
     header: |
         // * * * * * * * * * * * *
         // Read Model File Header
         // * * * * * * * * * * * *
+    # entities and properties to include or exclude for this model, combined with the shared settings
+    include:
+      entities: []
+      properties: []
     exclude:
       entities: []
       properties: []
 
   # create view model class configuration
   create:
-    generate: true                      # generate create model class files
+    generate: true                      # generate create model class files.  Default: false
     name: '{Entity.Name}CreateModel'    # the create model class name
     baseClass: EntityCreateModel        # the create model base class
+    attributes: '[Equatable]'           # attributes to add to the create model class
     namespace: '{Project.Namespace}.Domain.Models'
     directory: '{Project.Directory}\Domain\Models'    
+    document: false                     # include XML documentation
     header: '// create model file header' # file header
+    include:
+      entities: []
+      properties: []
     exclude:
       entities: []
       properties: []
 
   # update view model class configuration
   update:
-    generate: true                      # generate update model class files
+    generate: true                      # generate update model class files.  Default: false
     name: '{Entity.Name}UpdateModel'    # the update model class name
     baseClass: EntityUpdateModel        # the update model base class
+    attributes: '[Equatable]'           # attributes to add to the update model class
     namespace: '{Project.Namespace}.Domain.Models'
     directory: '{Project.Directory}\Domain\Models'
+    document: false                     # include XML documentation
     header: '// update model file header' # file header
+    include:
+      entities: []
+      properties: []
     exclude:
       entities: []
       properties: []
 
   # AutoMapper class configuration
   mapper:
-    generate: true
+    generate: true                  # generate mapper profile class files.  Default: false
     name: '{Entity.Name}Profile'
-    baseClass: Profile
+    baseClass: Profile              # Default: AutoMapper.Profile
+    attributes: '[Mapper]'          # attributes to add to the mapper class
     namespace: '{Project.Namespace}.Domain.Mapping'
     directory: '{Project.Directory}\Domain\Mapping'
+    document: false                 # include XML documentation
     header: '// mapper file header' # file header
 
   # FluentValidation class configuration
   validator:
-    generate: true
+    generate: true                    # generate validator class files.  Default: false
     name: '{Model.Name}Validator'
-    baseClass: 'AbstractValidator<{Model.Name}>'
+    baseClass: 'AbstractValidator<{Model.Name}>'  # Default: FluentValidation.AbstractValidator<{Model.Name}>
+    attributes: '[RegisterSingleton]' # attributes to add to the validator class
     namespace: '{Project.Namespace}.Domain.Validation'
     directory: '{Project.Directory}\Domain\Validation'
+    document: false                   # include XML documentation
     header: '// validator file header' # file header
 
 # script templates
@@ -238,6 +305,8 @@ script:
       baseClass: ContextScriptBase
       overwrite: true                                  # overwrite existing file
       merge: true                                      # merge regions with existing file
+      parameters:                                      # custom values available to the script as TemplateOptions.Parameters
+        Author: 'Generator'
   # collection of script template with current Entity as a variable
   entity:
     - templatePath: '.\templates\entity.csx'           # path to script file

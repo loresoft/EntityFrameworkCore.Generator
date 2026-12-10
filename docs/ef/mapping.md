@@ -1,6 +1,6 @@
 # Entity Mapping Template
 
-The entity mapping class template.  An entity mapping class is created for each table in the context.  The class is used to map table to entity and column to property using the Entity Framework fluent syntax
+The entity mapping class template.  A mapping class is created for each table or view and maps the table to the entity and each column to a property using the Entity Framework fluent API.  The class is named `{Entity}Map` and implements `IEntityTypeConfiguration<TEntity>`.
 
 ## Output
 
@@ -8,9 +8,9 @@ Example of a generated entity mapping class
 
 ```C#
 public partial class TaskMap
-    : IEntityTypeConfiguration<Task>
+    : IEntityTypeConfiguration<Tracker.Core.Data.Entities.Task>
 {
-    public void Configure(EntityTypeBuilder<Task> builder)
+    public void Configure(EntityTypeBuilder<Tracker.Core.Data.Entities.Task> builder)
     {
         #region Generated Configure
         // table
@@ -29,11 +29,7 @@ public partial class TaskMap
         builder.Property(t => t.StatusId)
             .IsRequired()
             .HasColumnName("StatusId")
-            .HasColumnType("int");
-
-        builder.Property(t => t.PriorityId)
-            .HasColumnName("PriorityId")
-            .HasColumnType("int");
+            .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.Title)
             .IsRequired()
@@ -45,57 +41,19 @@ public partial class TaskMap
             .HasColumnName("Description")
             .HasColumnType("nvarchar(max)");
 
-        builder.Property(t => t.StartDate)
-            .HasColumnName("StartDate")
-            .HasColumnType("datetimeoffset");
-
-        builder.Property(t => t.DueDate)
-            .HasColumnName("DueDate")
-            .HasColumnType("datetimeoffset");
-
-        builder.Property(t => t.CompleteDate)
-            .HasColumnName("CompleteDate")
-            .HasColumnType("datetimeoffset");
-
         builder.Property(t => t.AssignedId)
             .HasColumnName("AssignedId")
             .HasColumnType("uniqueidentifier");
 
-        builder.Property(t => t.Created)
-            .IsRequired()
-            .HasColumnName("Created")
-            .HasColumnType("datetimeoffset")
-            .HasDefaultValueSql("(sysutcdatetime())");
-
-        builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
-            .HasColumnType("nvarchar(100)")
-            .HasMaxLength(100);
-
-        builder.Property(t => t.Updated)
-            .IsRequired()
-            .HasColumnName("Updated")
-            .HasColumnType("datetimeoffset")
-            .HasDefaultValueSql("(sysutcdatetime())");
-
-        builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
-            .HasColumnType("nvarchar(100)")
-            .HasMaxLength(100);
-
         builder.Property(t => t.RowVersion)
             .IsRequired()
             .IsRowVersion()
+            .IsConcurrencyToken()
             .HasColumnName("RowVersion")
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 
         // relationships
-        builder.HasOne(t => t.Priority)
-            .WithMany(t => t.Tasks)
-            .HasForeignKey(d => d.PriorityId)
-            .HasConstraintName("FK_Task_Priority_PriorityId");
-
         builder.HasOne(t => t.Status)
             .WithMany(t => t.Tasks)
             .HasForeignKey(d => d.StatusId)
@@ -108,44 +66,79 @@ public partial class TaskMap
 
         #endregion
     }
+
+    #region Generated Constants
+    public readonly struct Table
+    {
+        public const string Schema = "dbo";
+        public const string Name = "Task";
+    }
+
+    public readonly struct Columns
+    {
+        public const string Id = "Id";
+        public const string StatusId = "StatusId";
+        public const string Title = "Title";
+        public const string Description = "Description";
+        public const string AssignedId = "AssignedId";
+        public const string RowVersion = "RowVersion";
+    }
+    #endregion
 }
 ```
 
+The `Table` and `Columns` constants can be used in raw SQL or anywhere you need the database names, for example `TaskMap.Table.Name` or `TaskMap.Columns.Title`.
+
 ## Configuration
 
-The entity template has the following configuration that can be set in the yaml [configuration file](../configuration.md).
+The mapping template has the following configuration that can be set in the yaml [configuration file](../configuration.md).
 
 ```YAML
 data:
   mapping:
     namespace: '{Project.Namespace}.Data.Mapping'
     directory: '{Project.Directory}\Data\Mapping'
+    temporal: true
+    rowVersion: ByteArray
+    document: false
 ```
 
 ### namespace
 
-The namespace for the class. *Variables Supported*
+The namespace for the class.  Default: `{Project.Namespace}.Data.Mapping`  *Variables Supported*
 
 ### directory
 
-The directory location to write the source file. *Variables Supported*
+The directory location to write the source file.  Default: `{Project.Directory}\Data\Mapping`  *Variables Supported*
 
 ### document
 
 Include XML documentation for the generated class.  Default: `false`
 
+### header
+
+Text written at the top of the file, such as a comment or `#pragma` directive.  *Variables Supported*
+
 ### temporal
 
-If temporal table mapping is enabled. Default `true`
+If temporal table mapping is enabled.  When `true`, SQL Server system-versioned temporal tables are mapped with `IsTemporal`.  Default: `true`
 
 ### rowVersion
 
-How row versions should be mapped. Default ByteArray. `ByteArray|Long|ULong`
+How row version columns are mapped to entity properties.  Default: `ByteArray`
+
+* **ByteArray** - map to `byte[]`
+* **Long** - map to `long` with a value converter
+* **ULong** - map to `ulong` with a value converter
 
 ## Regeneration
 
-The entity template has one region that is replaced on regeneration.
+The mapping template has two regions that are replaced on [regeneration](../regeneration.md).
 
-### Generated Configuration
+### Generated Configure
 
-The `Generated Configure` region configures the entity type mapping.  
+The `Generated Configure` region configures the table, key, property and relationship mappings for the entity.
+
+### Generated Constants
+
+The `Generated Constants` region contains the `Table` and `Columns` name constants.

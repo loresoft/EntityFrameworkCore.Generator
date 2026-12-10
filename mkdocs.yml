@@ -1,23 +1,49 @@
 site_name: Entity Framework Core Generator
-theme: material
+site_description: .NET command-line tool to generate an Entity Framework Core model from an existing database
+site_url: https://efg.loresoft.com/
+repo_name: loresoft/EntityFrameworkCore.Generator
 repo_url: https://github.com/loresoft/EntityFrameworkCore.Generator
+edit_uri: edit/master/docs/
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
 
 nav:
   - Home: index.md
 
-  - Quick Start: quickStart.md
-  - Database Connection: connectionString.md
-  - Database Providers: providers.md
-  - Regeneration: regeneration.md
-  - Configuration File: configuration.md
-  - Configuration Variables: variables.md
-  - Command Line Reference: commands.md
+  - Getting Started:
+      - Quick Start: quickStart.md
+      - Database Connection: connectionString.md
+      - Database Providers: providers.md
+      - Regeneration: regeneration.md
 
-  - EntityFramework Templates:
+  - Reference:
+      - Configuration File: configuration.md
+      - Configuration Variables: variables.md
+      - Command Line Reference: commands.md
+
+  - Entity Framework Templates:
       - Data Context: ef/dataContext.md
       - Entity: ef/entity.md
       - Mapping: ef/mapping.md
-      - Extensions: ef/extensions.md
+      - Query Extensions: ef/extensions.md
 
   - Model Templates:
       - Shared Configuration: md/shared.md
@@ -30,7 +56,11 @@ nav:
   - Script Templates: scripts.md
 
 markdown_extensions:
+  - admonition
   - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
       line_spans: __span

@@ -157,4 +157,17 @@ public class OptionsTests
         Assert.Equal("Generator:PropertyMapping", options.Data.Entity.PropertyMappingAnnotation);
     }
 
+    [Fact]
+    public void DefaultProjectOptionsWithoutConfiguration()
+    {
+        var options = OptionMapper.Map(new GeneratorModel());
+        options.Database.Name = "Tracker";
+
+        Assert.Equal("Tracker", options.Project.Namespace);
+        Assert.Equal("Tracker.Data.Entities", options.Data.Entity.Namespace);
+
+        Assert.StartsWith(@".\", options.Data.Context.Directory);
+        Assert.StartsWith(@".\", options.Data.Entity.Directory);
+    }
+
 }

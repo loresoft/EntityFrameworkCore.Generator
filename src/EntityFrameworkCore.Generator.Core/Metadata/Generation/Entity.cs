@@ -63,14 +63,6 @@ public class Entity : ModelBase, IOptionVariable
     /// </value>
     public string EntityPlural { get; set; } = null!;
 
-    /// <summary>
-    /// Gets or sets the entity base class.
-    /// </summary>
-    /// <value>
-    /// The entity base class.
-    /// </value>
-    public string? EntityBaseClass { get; set; }
-
 
     /// <summary>
     /// Gets or sets the mapping namespace.
@@ -104,14 +96,6 @@ public class Entity : ModelBase, IOptionVariable
     /// The mapper namespace.
     /// </value>
     public string MapperNamespace { get; set; } = null!;
-
-    /// <summary>
-    /// Gets or sets the mapper base class.
-    /// </summary>
-    /// <value>
-    /// The mapper base class.
-    /// </value>
-    public string? MapperBaseClass { get; set; }
 
 
     /// <summary>

@@ -69,11 +69,11 @@ public class ValidatorClassTemplate : CodeTemplateBase
         }
         CodeBuilder.AppendLine($"public partial class {validatorClass}");
 
-        if (_model.ValidatorBaseClass.HasValue())
+        var validatorBase = Options.Model.Validator.BaseClass;
+        if (validatorBase.HasValue())
         {
-            var validatorBase = _model.ValidatorBaseClass.ToSafeName();
             using (CodeBuilder.Indent())
-                CodeBuilder.AppendLine($": {validatorBase}");
+                CodeBuilder.AppendLine($": {validatorBase.ToSafeName()}");
         }
 
         CodeBuilder.AppendLine("{");

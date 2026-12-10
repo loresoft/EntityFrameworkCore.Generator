@@ -1,3 +1,4 @@
+using EntityFrameworkCore.Generator.Extensions;
 using EntityFrameworkCore.Generator.Options;
 using EntityFrameworkCore.Generator.Serialization;
 
@@ -208,8 +209,13 @@ public static class OptionMapper
 
     private static void MapProject(ProjectOptions option, ProjectModel project)
     {
-        option.Namespace = project.Namespace;
-        option.Directory = project.Directory;
+        // keep the option defaults when not set in the configuration file
+        if (project.Namespace.HasValue())
+            option.Namespace = project.Namespace;
+
+        if (project.Directory.HasValue())
+            option.Directory = project.Directory;
+
         option.Nullable = project.Nullable;
         option.FileScopedNamespace = project.FileScopedNamespace;
     }

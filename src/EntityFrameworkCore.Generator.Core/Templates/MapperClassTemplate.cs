@@ -81,11 +81,11 @@ public class MapperClassTemplate : CodeTemplateBase
         }
         CodeBuilder.AppendLine($"public partial class {mapperClass}");
 
-        if (_entity.MapperBaseClass.HasValue())
+        var mapperBaseClass = Options.Model.Mapper.BaseClass;
+        if (mapperBaseClass.HasValue())
         {
-            var mapperBaseClass = _entity.MapperBaseClass.ToSafeName();
             using (CodeBuilder.Indent())
-                CodeBuilder.AppendLine($": {mapperBaseClass}");
+                CodeBuilder.AppendLine($": {mapperBaseClass.ToSafeName()}");
         }
 
         CodeBuilder.AppendLine("{");

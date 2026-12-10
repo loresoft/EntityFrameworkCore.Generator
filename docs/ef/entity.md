@@ -1,6 +1,6 @@
 # Entity Template
 
-The entity class template. An entity is created for each table in the context.
+The entity class template.  An entity class is created for each table and view in the database, with a property for each column and a navigation property for each relationship.
 
 ## Output
 
@@ -17,11 +17,11 @@ public partial class Status
     }
 
     #region Generated Properties
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
-    public string Name { get; set; }
+    public string Name { get; set; } = null!;
 
-    public string Description { get; set; }
+    public string? Description { get; set; }
 
     public int DisplayOrder { get; set; }
 
@@ -29,13 +29,13 @@ public partial class Status
 
     public DateTimeOffset Created { get; set; }
 
-    public string CreatedBy { get; set; }
+    public string? CreatedBy { get; set; }
 
     public DateTimeOffset Updated { get; set; }
 
-    public string UpdatedBy { get; set; }
+    public string? UpdatedBy { get; set; }
 
-    public Byte[] RowVersion { get; set; }
+    public byte[] RowVersion { get; set; } = null!;
     #endregion
 
     #region Generated Relationships
@@ -43,6 +43,8 @@ public partial class Status
     #endregion
 }
 ```
+
+Nullable annotations such as `string?` and `= null!` are generated when `project.nullable` is `true`.
 
 ## Configuration
 
@@ -75,15 +77,33 @@ data:
 
 ### name
 
-The class name of the entity.  Will be generated if null or empty.  _Variables Supported_
+The class name of the entity.  When not set, the name is generated from the table name using `entityNaming` and `renaming`.  _Variables Supported_
+
+```YAML
+data:
+  entity:
+    name: '{Table.Schema}{Table.Name}'
+```
 
 ### namespace
 
-The namespace for the class. _Variables Supported_
+The namespace for the class.  Default: `{Project.Namespace}.Data.Entities`  _Variables Supported_
 
 ### directory
 
-The directory location to write the source file. _Variables Supported_
+The directory location to write the source file.  Default: `{Project.Directory}\Data\Entities`  _Variables Supported_
+
+### baseClass
+
+The base class or interfaces for the entity class.  _Variables Supported_, including entity variables such as `{Entity.Name}` and `{Entity.KeyType}`.
+
+```YAML
+data:
+  entity:
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
+```
+
+The base class is only written when the entity file is first created.  Existing entity files keep their class declaration on regeneration.
 
 ### entityNaming
 
@@ -113,7 +133,11 @@ Include XML documentation for the generated class. Default: `false`
 
 ### mappingAttributes
 
-Include mapping attributes on the entity classes. Default: `false`
+Include data annotation mapping attributes, such as `[Table]`, `[Key]` and `[Column]`, on the entity classes.  Default: `false`
+
+### header
+
+Text written at the top of the file, such as a comment or `#pragma` directive.  _Variables Supported_
 
 ### typeMapping
 
@@ -222,19 +246,29 @@ The column annotation name used to override the [property mapping](#propertymapp
 
 ### renaming
 
-Rename entities and properties with regular expressions
+Rename entities and properties with regular expressions.  The text matched by each expression is removed from the name.  Only `regex` or plain string expressions are used for renaming.  If an expression would remove the whole name, the original name is kept.
+
+```YAML
+data:
+  entity:
+    renaming:
+      entities:
+        - ^(sp|tbl|udf|vw)_         # tbl_Customer => Customer
+      properties:
+        - ^{Table.Name}(?=Id|Name)  # CustomerId on Customer table => Id
+```
 
 #### entities
 
-list of regular expressions to clean entity names
+List of regular expressions to clean entity names.
 
 #### properties
 
-list of regular expressions to clean property names
+List of regular expressions to clean property names.  _Variables Supported_
 
 ## Regeneration
 
-The entity template has three regions that are replaced on regeneration.
+The entity template has three regions that are replaced on [regeneration](../regeneration.md).
 
 ### Generated Constructor
 
@@ -245,6 +279,23 @@ The `Generated Constructor` region initializes any relationship collection in th
 The `Generated Properties` region contains all the properties that are mapped to columns for the entity.
 
 Property rename is supported. The rename will be discovered during the parsing phase of the source generation.
+
+!!! warning
+    Attributes added to entity properties are not preserved.  The `Generated Properties` and `Generated Relationships` regions are fully replaced on regeneration, so any attribute you add to a generated property, such as `[JsonIgnore]` or `[Precision]`, is removed.  Unlike [model properties](../md/read.md#regeneration), entity property attributes are not parsed and written back.
+
+    Use the fluent API instead.  Add the configuration to the mapping class `Configure` method after the `Generated Configure` region, which is preserved on regeneration.
+
+    ```C#
+    public void Configure(EntityTypeBuilder<Task> builder)
+    {
+        #region Generated Configure
+        // ...
+        #endregion
+
+        builder.Property(t => t.Title).UseCollation("SQL_Latin1_General_CP1_CI_AS");
+        builder.Ignore(t => t.DisplayName);
+    }
+    ```
 
 ### Generated Relationships
 

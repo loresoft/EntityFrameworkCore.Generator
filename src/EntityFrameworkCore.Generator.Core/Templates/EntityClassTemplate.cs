@@ -70,11 +70,11 @@ public class EntityClassTemplate : CodeTemplateBase
         }
         CodeBuilder.AppendLine($"public partial class {entityClass}");
 
-        if (_entity.EntityBaseClass.HasValue())
+        var entityBaseClass = Options.Data.Entity.BaseClass;
+        if (entityBaseClass.HasValue())
         {
-            var entityBaseClass = _entity.EntityBaseClass.ToSafeName();
             using (CodeBuilder.Indent())
-                CodeBuilder.AppendLine($": {entityBaseClass}");
+                CodeBuilder.AppendLine($": {entityBaseClass.ToSafeName()}");
         }
 
         CodeBuilder.AppendLine("{");

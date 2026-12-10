@@ -51,7 +51,8 @@ public partial class InitializeCommand : AsyncCommand<InitializeSettings>
 
             if (settings.ConnectionString.HasValue())
             {
-                if (settings.UserSecretsId.HasValue())
+                // use the user secrets file when an id is passed in or already configured
+                if (options.Database.UserSecretsId.HasValue())
                     options = CreateUserSecret(options, settings.ConnectionString);
                 else
                     options.Database.ConnectionString = settings.ConnectionString;
@@ -75,6 +76,9 @@ public partial class InitializeCommand : AsyncCommand<InitializeSettings>
 
         if (options.Database.ConnectionName.IsNullOrWhiteSpace())
             options.Database.ConnectionName = "ConnectionStrings:Generator";
+
+        // a connection string in the configuration file takes precedence over user secrets
+        options.Database.ConnectionString = null;
 
         LogAddingConnectionStringToUserSecretsFile(_logger);
 

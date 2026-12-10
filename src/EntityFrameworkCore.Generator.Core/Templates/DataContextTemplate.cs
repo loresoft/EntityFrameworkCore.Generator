@@ -54,7 +54,9 @@ public class DataContextTemplate : CodeTemplateBase
     private void GenerateClass()
     {
         var contextClass = _entityContext.ContextClass.ToSafeName();
-        var baseClass = _entityContext.ContextBaseClass.ToSafeName();
+        var baseClass = Options.Data.Context.BaseClass.HasValue()
+                    ? Options.Data.Context.BaseClass.ToSafeName()
+                    : "DbContext";
 
         if (Options.Data.Context.Document)
         {

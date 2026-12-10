@@ -5,10 +5,10 @@ public string WriteCode()
     CodeBuilder.Append("ModelClass: ").Append(Model.ModelClass).AppendLine();
     CodeBuilder.Append("ModelType: ").Append(Model.ModelType).AppendLine();
     CodeBuilder.Append("ModelNamespace: '").Append(Model.ModelNamespace).AppendLine("'");
-    CodeBuilder.Append("ModelBaseClass: ").Append(Model.ModelBaseClass).AppendLine();
+    CodeBuilder.Append("ModelBaseClass: ").Append(ModelOptions.BaseClass).AppendLine();
     CodeBuilder.Append("ValidatorNamespace: '").Append(Model.ValidatorNamespace).AppendLine("'");
     CodeBuilder.Append("ValidatorClass: ").Append(Model.ValidatorClass).AppendLine();
-    CodeBuilder.Append("ValidatorBaseClass: ").Append(Model.ValidatorBaseClass).AppendLine();
+    CodeBuilder.Append("ValidatorBaseClass: ").Append(GeneratorOptions.Model.Validator.BaseClass).AppendLine();
 
     CodeBuilder.Append("Properties:").AppendLine();
     using (CodeBuilder.Indent())

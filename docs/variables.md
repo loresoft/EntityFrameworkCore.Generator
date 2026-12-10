@@ -6,6 +6,12 @@ Entity Framework Core Generator supports context variables in the yaml configura
 
 To use the variable in the yaml file, wrap them with `{}` brackets.  Example `{Database.Name}`
 
+The `baseClass`, `attributes`, `header` and `directory` options are evaluated when the file is written, so the entity variables (`{Table.*}`, `{Entity.*}`) and, for model and validator classes, `{Model.Name}` are available.
+
+A variable that isn't defined evaluates to an empty string.  To write a literal bracket, double it.  For example `{{` outputs `{` and `}}` outputs `}`.
+
+Text configuration values can also be referenced as variables using their path in the file.  For example `{Project.Namespace}`, `{Project.Directory}` or `{Data.Entity.Namespace}`.
+
 
 ## Common Variables
 
@@ -13,7 +19,7 @@ The following are common variables to use in the configuration file
 
 ### Database Name
 
-`{Database.Name}` is the name of the database used for generation
+`{Database.Name}` is the name of the database used for generation, converted to a valid C# identifier
 
 ### Project Namespace
 
