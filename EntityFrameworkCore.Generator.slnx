@@ -9,6 +9,8 @@
     <Project Path="sample/Tracker/Tracker.Core/Tracker.Core.csproj" />
     <Project Path="sample/Tracker/Tracker.Database/Tracker.Database.csproj" />
     <Project Path="sample/Tracker/Tracker.Scaffold/Tracker.Scaffold.csproj" />
+    <Project Path="sample/Tracker/Tracker.Split.Core/Tracker.Split.Core.csproj" />
+    <Project Path="sample/Tracker/Tracker.Split.Shared/Tracker.Split.Shared.csproj" />
     <Project Path="sample/Tracker/Tracker.Web/Tracker.Web.csproj" />
   </Folder>
   <Folder Name="/Tests/">

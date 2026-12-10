@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using Arbiter.Mapping;
 using Tracker.Core.Data;
 using Tracker.Core.Domain.Models;
 

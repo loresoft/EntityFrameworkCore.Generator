@@ -24,7 +24,7 @@ This creates a `generation.yml` [configuration file](configuration.md) in the cu
 
 - the project namespace is set to the current directory name
 - nullable reference types and file-scoped namespaces are enabled
-- query extensions, read/create/update models, validators and mapper profiles are enabled
+- query extensions, read/create/update models, validators and object mappers are enabled
 
 !!! warning
     Unless a user secrets ID is set, the connection string is saved in plain text in `generation.yml`.  To keep it out of source control, store it in the user secrets file instead.  See [Database Connection](connectionString.md).
@@ -47,16 +47,17 @@ With the configuration created by `initialize`, the following files are generate
 
 ```Text
 Data/
-  {Context}.cs                     DbContext with a DbSet for each entity
-  Entities/{Entity}.cs             entity class for each table or view
-  Mapping/{Entity}Map.cs           fluent mapping configuration
-  Queries/{Entity}Extensions.cs    query extension methods
+  {Context}.cs                              DbContext with a DbSet for each entity
+  Entities/{Entity}.cs                      entity class for each table or view
+  Mapping/{Entity}Map.cs                    fluent mapping configuration
+  Queries/{Entity}Extensions.cs             query extension methods
 Domain/
-  Models/{Entity}ReadModel.cs      read view model
-  Models/{Entity}CreateModel.cs    create view model
-  Models/{Entity}UpdateModel.cs    update view model
-  Validation/{Model}Validator.cs   FluentValidation validators
-  Mapping/{Entity}Profile.cs       AutoMapper profile
+  IMapper.cs                                object mapper interface
+  Models/{Entity}ReadModel.cs               read view model
+  Models/{Entity}CreateModel.cs             create view model
+  Models/{Entity}UpdateModel.cs             update view model
+  Validation/{Model}Validator.cs            FluentValidation validators
+  Mapping/{Source}To{Destination}Mapper.cs  object mappers
 ```
 
 Most of the names and locations can be customized in the [configuration file](configuration.md).
@@ -67,7 +68,8 @@ The generated code needs the following packages in the project that contains it
 
 - The Entity Framework Core provider for your database, for example `Microsoft.EntityFrameworkCore.SqlServer`
 - `FluentValidation` when validators are generated
-- `AutoMapper` when mapper profiles are generated
+
+Object mappers don't need a package.
 
 If `project.nullable` is `true`, enable nullable reference types in the project as well.
 

@@ -1,3 +1,5 @@
+using Arbiter.Mapping;
+
 using FluentValidation;
 
 using Microsoft.AspNetCore.Builder;
@@ -27,8 +29,14 @@ namespace Tracker.Web
 
             services.AddDbContext<TrackerContext>(options => options.UseSqlServer(connectionString));
 
-            // register AutoMapper profiles
-            services.AddAutoMapper(cfg => { }, typeof(TrackerContext).Assembly);
+            // register Arbiter.Mapping mappers
+            services.Scan(x =>
+                x.FromAssembliesOf(typeof(TrackerContext))
+                    .AddClasses(c => c.AssignableTo(typeof(IMapper<,>)))
+                    .AsImplementedInterfaces()
+                    .WithSingletonLifetime()
+            );
+            services.AddSingleton<IMapper, ServiceProviderMapper>();
 
             // register validation
             services.Scan(x =>

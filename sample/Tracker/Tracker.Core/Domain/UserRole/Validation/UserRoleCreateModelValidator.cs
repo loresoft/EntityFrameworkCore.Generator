@@ -1,5 +1,3 @@
-using System;
-
 using FluentValidation;
 using Tracker.Core.Domain.Models;
 

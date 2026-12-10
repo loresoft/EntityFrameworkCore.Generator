@@ -10,6 +10,7 @@ namespace Tracker.Core.Data.Entities;
 /// </summary>
 [Table("TaskExtended", Schema = "dbo")]
 public partial class TaskExtended
+    : ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="TaskExtended"/> class.
@@ -103,7 +104,7 @@ public partial class TaskExtended
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

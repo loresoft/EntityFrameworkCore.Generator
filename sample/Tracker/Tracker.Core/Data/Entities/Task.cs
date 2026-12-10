@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>Task</c> entity mapped to the <c>dbo.Task</c> table.
 /// </summary>
 [Table("Task", Schema = "dbo")]
-public partial class Task : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class Task
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Task"/> class.
@@ -159,7 +158,7 @@ public partial class Task : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>PeriodStart1</c> value mapped to the <c>PeriodStart</c> column.

@@ -20,16 +20,17 @@ public class QueryExtensionTemplate : CodeTemplateBase
         if (Options.Data.Query.Header.HasValue())
             CodeBuilder.AppendLine(Options.Data.Query.Header).AppendLine();
 
-        CodeBuilder.AppendLine("using System;");
-        CodeBuilder.AppendLine("using System.Collections.Generic;");
-        CodeBuilder.AppendLine("using System.Linq;");
-        CodeBuilder.AppendLine("using System.Threading;");
-        CodeBuilder.AppendLine("using System.Threading.Tasks;");
-        CodeBuilder.AppendLine();
-        CodeBuilder.AppendLine("using Microsoft.EntityFrameworkCore;");
-        CodeBuilder.AppendLine();
-
         var extensionNamespace = Options.Data.Query.Namespace;
+
+        // Task and ValueTask are written with their full name, so an entity named Task doesn't conflict
+        GenerateUsings(
+            extensionNamespace,
+            [
+                "System",
+                "System.Linq",
+                "System.Threading",
+                "Microsoft.EntityFrameworkCore"
+            ]);
 
         CodeBuilder.Append($"namespace {extensionNamespace}");
 
@@ -66,7 +67,7 @@ public class QueryExtensionTemplate : CodeTemplateBase
             GenerateClassDocumentation(safeName);
         }
 
-        CodeBuilder.AppendLine($"public static partial class {entityClass}Extensions");
+        CodeBuilder.AppendLine($"public static class {entityClass}Extensions");
         CodeBuilder.AppendLine("{");
 
         using (CodeBuilder.Indent())

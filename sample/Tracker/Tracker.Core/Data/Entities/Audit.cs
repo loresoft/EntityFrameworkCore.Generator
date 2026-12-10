@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>Audit</c> entity mapped to the <c>dbo.Audit</c> table.
 /// </summary>
 [Table("Audit", Schema = "dbo")]
-public partial class Audit : IHaveIdentifier<Guid>
+public partial class Audit
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Audit"/> class.
@@ -123,7 +122,7 @@ public partial class Audit : IHaveIdentifier<Guid>
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

@@ -54,9 +54,15 @@ public string WriteCode()
     CodeBuilder.Append("MappingClass: ").Append(Entity.MappingClass).AppendLine();
     CodeBuilder.Append("MappingNamespace: '").Append(Entity.MappingNamespace).AppendLine("'");
 
-    CodeBuilder.Append("MapperClass: ").Append(Entity.MapperClass).AppendLine();
-    CodeBuilder.Append("MapperNamespace: '").Append(Entity.MapperNamespace).AppendLine("'");
-    CodeBuilder.Append("MapperBaseClass: ").Append(GeneratorOptions.Model.Mapper.BaseClass).AppendLine();
+    CodeBuilder.Append("Mappers:").AppendLine();
+    foreach (var mapper in Entity.Mappers)
+    {
+        CodeBuilder.Append("- MapperClass: ").Append(mapper.MapperClass).AppendLine();
+        CodeBuilder.Append("  MapperNamespace: '").Append(mapper.MapperNamespace).AppendLine("'");
+        CodeBuilder.Append("  Type: ").Append(mapper.MapperType).AppendLine();
+        CodeBuilder.Append("  Source: ").Append(mapper.SourceClass).AppendLine();
+        CodeBuilder.Append("  Destination: ").Append(mapper.DestinationClass).AppendLine();
+    }
 
     CodeBuilder.Append("IsView: ").Append(Entity.IsView).AppendLine();
 

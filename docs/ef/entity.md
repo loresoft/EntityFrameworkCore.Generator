@@ -7,12 +7,12 @@ The entity class template.  An entity class is created for each table and view i
 Example of a generated entity class
 
 ```C#
-public partial class Status
+public class Status
 {
     public Status()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -208,7 +208,7 @@ builder.PrimitiveCollection(t => t.Tags)
     .HasColumnType("json");
 ```
 
-`ComplexProperty` and `ComplexCollection` require Entity Framework Core 10 or later. The complex types named by `systemType` are not generated; define them in your project, for example in a partial file or a shared namespace. Mapping attributes (`[Column]`) are not generated for complex JSON properties.
+`ComplexProperty` and `ComplexCollection` require Entity Framework Core 10 or later. The complex types named by `systemType` are not generated; define them in your project, for example in a separate file or a shared namespace. Mapping attributes (`[Column]`) are not generated for complex JSON properties.
 
 Because a native type such as `json` is often shared by columns with different shapes, the property mapping can also be set per column with a column annotation. Set `propertyMappingAnnotation` to the annotation name to read. The default annotation name is `Generator:PropertyMapping`, and the value must be one of the values above (case-insensitive). Invalid values are logged and ignored.
 

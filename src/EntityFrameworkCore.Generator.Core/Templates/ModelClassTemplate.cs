@@ -68,7 +68,7 @@ public class ModelClassTemplate : CodeTemplateBase
         {
             CodeBuilder.AppendLine(modelAttributes);
         }
-        CodeBuilder.AppendLine($"public partial class {modelClass}");
+        CodeBuilder.AppendLine($"public class {modelClass}");
 
         var modelBase = _modelOptions.BaseClass;
         if (modelBase.HasValue())

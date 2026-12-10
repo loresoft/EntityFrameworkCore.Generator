@@ -9,12 +9,12 @@ Templates write the generated code inside named `#region` blocks.  When a file a
 Example of a generated entity class
 
 ```C#
-public partial class Status
+public class Status
 {
     public Status()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -58,7 +58,7 @@ When the `generate` command is run again, the `Generated Constructor`, `Generate
 | [Query Extensions](ef/extensions.md) | `Generated Extensions` |
 | [Read](md/read.md), [Create](md/create.md) and [Update](md/update.md) Models | `Generated Properties` |
 | [Validation](md/validation.md) | `Generated Constructor` |
-| [Object Mapper](md/mapper.md) | none, the file is only created once |
+| [Object Mapper](md/mapper.md) | `Generated Mappings`, `Generated Projections` |
 
 !!! note
     Content outside the regions, such as the file header, `using` directives, class attributes, base class and class XML documentation, is only written when a file is first created.  Changing options such as `header`, `baseClass`, `attributes` or `document` does not update existing files.  Delete a file to have it fully recreated on the next run.

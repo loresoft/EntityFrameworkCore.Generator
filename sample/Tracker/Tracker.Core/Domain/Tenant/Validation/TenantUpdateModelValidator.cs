@@ -1,5 +1,3 @@
-using System;
-
 using FluentValidation;
 using Tracker.Core.Domain.Models;
 
@@ -20,6 +18,8 @@ public partial class TenantUpdateModelValidator
         #region Generated Constructor
         RuleFor(p => p.Name).NotNull();
         RuleFor(p => p.Name).MaximumLength(256);
+        RuleFor(p => p.CreatedBy).MaximumLength(100);
+        RuleFor(p => p.UpdatedBy).MaximumLength(100);
         #endregion
     }
 

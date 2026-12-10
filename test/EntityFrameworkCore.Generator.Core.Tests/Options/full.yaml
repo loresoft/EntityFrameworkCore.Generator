@@ -99,8 +99,7 @@ model:
       properties: []
   mapper:
     generate: true
-    name: '{Entity.Name}Profile'
-    baseClass: Profile
+    name: '{Mapper.Source}To{Mapper.Destination}Mapper'
     namespace: '{Project.Namespace}.Domain.Mapping'
     directory: '{Project.Directory}\Domain\Mapping'
   validator:

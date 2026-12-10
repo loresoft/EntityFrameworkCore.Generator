@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace EntityFrameworkCore.Generator.Extensions;
 
@@ -24,6 +25,34 @@ public static class GenerationExtensions
         "System",
         "System.Collections.Generic",
     ];
+
+    // identifiers that are not part of a qualified name, e.g. Guid in EntityBase<Guid> but not in System.Guid
+    private static readonly Regex _identifierRegex = new(@"(?<![\w.@])[A-Za-z_]\w*(?![\w.])", RegexOptions.Compiled);
+
+    // public type names in the default namespaces, attributes also by their name without the Attribute suffix
+    private static readonly Lazy<Dictionary<string, string>> _defaultNamespaceTypes = new(() =>
+    {
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        var assemblies = new[] { typeof(object).Assembly, typeof(HashSet<>).Assembly, typeof(LinkedList<>).Assembly }.Distinct();
+
+        foreach (var type in assemblies.SelectMany(a => a.GetExportedTypes()))
+        {
+            if (type.IsNested || type.Namespace == null || !_defaultNamespaces.Contains(type.Namespace))
+                continue;
+
+            var name = type.Name;
+            var tick = name.IndexOf('`', StringComparison.Ordinal);
+            if (tick > 0)
+                name = name[..tick];
+
+            types.TryAdd(name, type.Namespace);
+
+            if (name.Length > 9 && name.EndsWith("Attribute", StringComparison.Ordinal))
+                types.TryAdd(name[..^9], type.Namespace);
+        }
+
+        return types;
+    });
 
     private static readonly Dictionary<Type, string> _csharpTypeAlias = new(16)
     {
@@ -84,6 +113,25 @@ public static class GenerationExtensions
             return name;
 
         return "@" + name;
+    }
+
+    /// <summary>
+    /// Gets the default namespaces, <c>System</c> and <c>System.Collections.Generic</c>, of the types referenced by short name in the specified code,
+    /// such as a base class or attribute option.
+    /// </summary>
+    /// <param name="code">The code to scan, for example <c>EntityBase&lt;Guid&gt;</c>.</param>
+    /// <returns>The namespaces that must be imported for the code to compile.</returns>
+    public static IEnumerable<string> GetDefaultNamespaces(this string? code)
+    {
+        if (string.IsNullOrEmpty(code))
+            yield break;
+
+        var namespaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match match in _identifierRegex.Matches(code))
+        {
+            if (_defaultNamespaceTypes.Value.TryGetValue(match.Value, out var @namespace) && namespaces.Add(@namespace))
+                yield return @namespace;
+        }
     }
 
     public static string ToType(this Type type)

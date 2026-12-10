@@ -137,6 +137,9 @@ public partial class CodeGenerator : ICodeGenerator
 
     private void GenerateModelClasses(EntityContext entityContext)
     {
+        if (entityContext.Entities.Any(e => e.Mappers.Count > 0))
+            GenerateMapperInterface();
+
         foreach (var entity in entityContext.Entities)
         {
             if (entity.Models.Count == 0)
@@ -146,7 +149,7 @@ public partial class CodeGenerator : ICodeGenerator
 
             GenerateModelClasses(entity);
             GenerateValidatorClasses(entity);
-            GenerateMapperClass(entity);
+            GenerateMapperClasses(entity);
 
             Options.Variables.Remove(entity);
         }
@@ -222,19 +225,41 @@ public partial class CodeGenerator : ICodeGenerator
     }
 
 
-    private void GenerateMapperClass(Entity entity)
+    private void GenerateMapperInterface()
     {
         if (!Options.Model.Mapper.Generate)
             return;
 
-        var directory = Options.Model.Mapper.Directory ?? "Data\\Mapper";
-        var file = entity.MapperClass + ".cs";
+        var directory = Options.Model.Mapper.InterfaceDirectory ?? "Data\\Mapper";
+        var file = MapperInterfaceTemplate.InterfaceName + ".cs";
         var path = Path.Combine(directory, file);
 
-        LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapper", file);
+        LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapper interface", file);
 
-        var template = new MapperClassTemplate(entity, Options);
+        var template = new MapperInterfaceTemplate(Options);
         template.WriteCode(path);
+    }
+
+    private void GenerateMapperClasses(Entity entity)
+    {
+        if (!Options.Model.Mapper.Generate)
+            return;
+
+        foreach (var mapper in entity.Mappers)
+        {
+            Options.Variables.Set(mapper);
+
+            var directory = Options.Model.Mapper.GetDirectory(mapper.MapperType) ?? "Data\\Mapper";
+            var file = mapper.MapperClass + ".cs";
+            var path = Path.Combine(directory, file);
+
+            LogClassFileAction(_logger, File.Exists(path) ? "Updating" : "Creating", "mapper", file);
+
+            var template = new MapperClassTemplate(mapper, Options);
+            template.WriteCode(path);
+
+            Options.Variables.Remove(mapper);
+        }
     }
 
 

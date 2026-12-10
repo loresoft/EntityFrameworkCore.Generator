@@ -10,7 +10,7 @@ Example of a validation class
 
 ```C#
 [RegisterSingleton<IValidator<StatusUpdateModel>>]
-public partial class StatusUpdateModelValidator
+public class StatusUpdateModelValidator
     : AbstractValidator<StatusUpdateModel>
 {
     public StatusUpdateModelValidator()

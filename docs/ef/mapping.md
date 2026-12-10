@@ -7,7 +7,7 @@ The entity mapping class template.  A mapping class is created for each table or
 Example of a generated entity mapping class
 
 ```C#
-public partial class TaskMap
+public class TaskMap
     : IEntityTypeConfiguration<Tracker.Core.Data.Entities.Task>
 {
     public void Configure(EntityTypeBuilder<Tracker.Core.Data.Entities.Task> builder)

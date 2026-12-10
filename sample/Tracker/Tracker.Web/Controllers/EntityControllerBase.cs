@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using Arbiter.Mapping;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Tracker.Core.Data;
@@ -15,9 +15,9 @@ namespace Tracker.Web.Controllers
     [Route("api/[controller]")]
     public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TEntity, TReadModel>
         where TEntity : class, IHaveIdentifier<Guid>
-        where TReadModel : EntityReadModel<Guid>
-        where TCreateModel : EntityCreateModel<Guid>
-        where TUpdateModel : EntityUpdateModel<Guid>
+        where TReadModel : IHaveIdentifier<Guid>
+        where TCreateModel : IHaveIdentifier<Guid>
+        where TUpdateModel : IHaveIdentifier<Guid>
 
     {
         protected EntityControllerBase(TrackerContext dataContext, IMapper mapper, IValidator<TCreateModel> createValidator, IValidator<TUpdateModel> updateValidator) : base(dataContext, mapper)
@@ -63,16 +63,22 @@ namespace Tracker.Web.Controllers
         {
             var identityName = User?.Identity?.Name;
 
-            createModel.Created = DateTimeOffset.UtcNow;
-            createModel.CreatedBy = identityName;
-            createModel.Updated = DateTimeOffset.UtcNow;
-            createModel.UpdatedBy = identityName;
+            if (createModel is ITrackCreated trackCreated)
+            {
+                trackCreated.Created = DateTimeOffset.UtcNow;
+                trackCreated.CreatedBy = identityName;
+            }
+            if (createModel is ITrackUpdated trackUpdated)
+            {
+                trackUpdated.Updated = DateTimeOffset.UtcNow;
+                trackUpdated.UpdatedBy = identityName;
+            }
 
             // validate model
             await CreateValidator.ValidateAndThrowAsync(createModel, cancellationToken: cancellationToken);
 
             // create new entity from model
-            var entity = Mapper.Map<TEntity>(createModel);
+            var entity = Mapper.Map<TCreateModel, TEntity>(createModel);
 
             // add to data set, id should be generated
             await DataContext
@@ -91,10 +97,14 @@ namespace Tracker.Web.Controllers
 
         protected virtual async Task<TReadModel> UpdateModel(Guid id, TUpdateModel updateModel, CancellationToken cancellationToken = default(CancellationToken))
         {
-            var identityName = User?.Identity?.Name;
 
-            updateModel.Updated = DateTimeOffset.UtcNow;
-            updateModel.UpdatedBy = identityName;
+            if (updateModel is ITrackUpdated trackUpdated)
+            {
+                var identityName = User?.Identity?.Name;
+
+                trackUpdated.Updated = DateTimeOffset.UtcNow;
+                trackUpdated.UpdatedBy = identityName;
+            }
 
             // validate model
             await UpdateValidator.ValidateAndThrowAsync(updateModel, cancellationToken: cancellationToken);

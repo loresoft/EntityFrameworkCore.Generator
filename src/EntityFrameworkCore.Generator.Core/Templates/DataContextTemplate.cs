@@ -20,11 +20,12 @@ public class DataContextTemplate : CodeTemplateBase
         if (Options.Data.Context.Header.HasValue())
             CodeBuilder.AppendLine(Options.Data.Context.Header).AppendLine();
 
-        CodeBuilder.AppendLine("using System;");
-        CodeBuilder.AppendLine();
-        CodeBuilder.AppendLine("using Microsoft.EntityFrameworkCore;");
-        CodeBuilder.AppendLine("using Microsoft.EntityFrameworkCore.Metadata;");
-        CodeBuilder.AppendLine();
+        GenerateUsings(
+            _entityContext.ContextNamespace,
+            [
+                "Microsoft.EntityFrameworkCore",
+                .. Options.Data.Context.BaseClass.GetDefaultNamespaces()
+            ]);
 
         CodeBuilder.Append($"namespace {_entityContext.ContextNamespace}");
 
@@ -63,7 +64,7 @@ public class DataContextTemplate : CodeTemplateBase
             GenerateClassDocumentation();
         }
 
-        CodeBuilder.AppendLine($"public partial class {contextClass} : {baseClass}");
+        CodeBuilder.AppendLine($"public class {contextClass} : {baseClass}");
         CodeBuilder.AppendLine("{");
 
         using (CodeBuilder.Indent())

@@ -4,8 +4,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+using Arbiter.Mapping;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Tracker.Core.Data;
@@ -19,7 +18,7 @@ namespace Tracker.Web.Controllers
     [Route("api/[controller]")]
     public abstract class QueryControllerBase<TEntity, TReadModel> : ControllerBase
         where TEntity : class, IHaveIdentifier<Guid>
-        where TReadModel : EntityReadModel<Guid>
+        where TReadModel : IHaveIdentifier<Guid>
     {
         protected QueryControllerBase(TrackerContext dataContext, IMapper mapper)
         {
@@ -54,11 +53,13 @@ namespace Tracker.Web.Controllers
 
         protected virtual async Task<TReadModel> ReadModel(Guid id, CancellationToken cancellationToken = default(CancellationToken))
         {
-            var model = await DataContext
+            var query = DataContext
                 .Set<TEntity>()
                 .AsNoTracking()
-                .Where(p => p.Id == id)
-                .ProjectTo<TReadModel>(Mapper.ConfigurationProvider)
+                .Where(p => p.Id == id);
+
+            var model = await Mapper
+                .ProjectTo<TEntity, TReadModel>(query)
                 .FirstOrDefaultAsync(cancellationToken);
 
             return model;
@@ -73,8 +74,8 @@ namespace Tracker.Web.Controllers
             if (predicate != null)
                 query = query.Where(predicate);
 
-            var results = await query
-                .ProjectTo<TReadModel>(Mapper.ConfigurationProvider)
+            var results = await Mapper
+                .ProjectTo<TEntity, TReadModel>(query)
                 .ToListAsync(cancellationToken);
 
             return results;

@@ -5,6 +5,11 @@
       "commandLineArgs": "generate",
       "workingDirectory": "..\\..\\sample\\Tracker\\Tracker.Core"
     },
+    "Tracker.Split": {
+      "commandName": "Project",
+      "commandLineArgs": "generate",
+      "workingDirectory": "..\\..\\sample\\Tracker\\Tracker.Split.Core"
+    },
     "Magnolia": {
       "commandName": "Project",
       "commandLineArgs": "generate",

@@ -19,11 +19,13 @@ data:
   entity:
     namespace: '{Project.Namespace}.Data.Entities'
     directory: '{Project.Directory}\Data\Entities'
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
     mappingAttributes: true
     document: true
   mapping:
     namespace: '{Project.Namespace}.Data.Mapping'
     directory: '{Project.Directory}\Data\Mapping'
+    rowVersion: long
     document: true
   query:
     generate: true
@@ -38,24 +40,18 @@ model:
     directory: '{Project.Directory}\Domain\{Entity.Name}\Models'
     exclude:
       properties:
-        - '\.Id$'
-        - '\.Created$'
-        - '\.CreatedBy$'
-        - '\.Updated$'
-        - '\.UpdatedBy$'
-        - '\.RowVersion$'
         - 'User\.PasswordHash$'
         - 'User\.ResetHash$'
         - 'User\.InviteHash$'
   read:
     generate: true
     name: '{Entity.Name}ReadModel'
-    baseClass: 'EntityReadModel<{Entity.KeyType}>'
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
     document: true
   create:
     generate: true
     name: '{Entity.Name}CreateModel'
-    baseClass: 'EntityCreateModel<{Entity.KeyType}>'
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
     document: true
     exclude:
       entities:
@@ -63,17 +59,17 @@ model:
   update:
     generate: true
     name: '{Entity.Name}UpdateModel'
-    baseClass: 'EntityUpdateModel<{Entity.KeyType}>'
+    baseClass: 'IHaveIdentifier<{Entity.KeyType}>, ITrackCreated, ITrackUpdated'
     document: true
     exclude:
       entities:
         - 'UserLogin'
   mapper:
     generate: true
-    name: '{Entity.Name}Profile'
-    baseClass: Profile
+    name: '{Mapper.Source}To{Mapper.Destination}Mapper'
     namespace: '{Project.Namespace}.Domain.Mapping'
     directory: '{Project.Directory}\Domain\{Entity.Name}\Mapping'
+    attributes: '[RegisterSingleton]'
     document: true
   validator:
     generate: true

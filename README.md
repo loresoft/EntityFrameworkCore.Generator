@@ -15,7 +15,7 @@
 - Safe renaming via mapping file parsing
 - Optional query extension methods for keys and indexes
 - Optional read, create and update view models
-- Optional FluentValidation validators and AutoMapper profiles
+- Optional FluentValidation validators and dependency-free object mappers
 - SQL Server, PostgreSQL, MySQL, SQLite and Oracle support
 - Custom output with C# script templates
 
@@ -64,16 +64,17 @@ With the configuration created by `initialize`, the following files are generate
 
 ```Text
 Data/
-  {Context}.cs                     DbContext with a DbSet for each entity
-  Entities/{Entity}.cs             entity class for each table or view
-  Mapping/{Entity}Map.cs           fluent mapping configuration
-  Queries/{Entity}Extensions.cs    query extension methods
+  {Context}.cs                              DbContext with a DbSet for each entity
+  Entities/{Entity}.cs                      entity class for each table or view
+  Mapping/{Entity}Map.cs                    fluent mapping configuration
+  Queries/{Entity}Extensions.cs             query extension methods
 Domain/
-  Models/{Entity}ReadModel.cs      read view model
-  Models/{Entity}CreateModel.cs    create view model
-  Models/{Entity}UpdateModel.cs    update view model
-  Validation/{Model}Validator.cs   FluentValidation validators
-  Mapping/{Entity}Profile.cs       AutoMapper profile
+  Models/{Entity}ReadModel.cs               read view model
+  Models/{Entity}CreateModel.cs             create view model
+  Models/{Entity}UpdateModel.cs             update view model
+  Validation/{Model}Validator.cs            FluentValidation validators
+  Mapping/IMapper.cs                        object mapper interface
+  Mapping/{Source}To{Destination}Mapper.cs  object mappers
 ```
 
 ## Regeneration
@@ -87,12 +88,12 @@ All the templates output regions on first generation.  On future regeneration, o
 Example of a generated entity class
 
 ```C#
-public partial class Status
+public class Status
 {
     public Status()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -151,9 +152,48 @@ database:
 ## View Models
 
 Entity Framework Core Generator supports generating [Read](https://efg.loresoft.com/md/read/), [Create](https://efg.loresoft.com/md/create/) and [Update](https://efg.loresoft.com/md/update/) view models from an entity.  Many projects rely on view models to shape data.  The model templates can be used to quickly get the basic view models created.  The model templates also support regeneration so any database change can easily be synced to the view models.
+
 ## Change Log
 
-### Version 8.0
+### Version 10.x
+
+Breaking changes
+
+- The object mapper template generates plain C# mappers instead of AutoMapper profiles.  Generated projects no longer need a mapping package.
+  - a generated `IMapper<TSource, TDestination>` interface is written once, and each source and destination pair gets its own `internal sealed` mapper class in its own file, instead of one profile per entity
+  - the default mapper name is now `{Mapper.Source}To{Mapper.Destination}Mapper`
+  - the mapper `baseClass` option is no longer used
+  - Scrutor and other assembly scanners skip internal classes by default; use `AddClasses(publicOnly: false)` or register with Injectio attributes
+  - see [Migrating from AutoMapper](https://efg.loresoft.com/md/mapper/#migrating-from-automapper)
+- Generated classes are no longer `partial`.  This applies to the `DbContext`, entity, mapping, query extension, model, validator and mapper classes.  Code that extends a generated class in a separate partial file must move into the generated file, outside the generated regions.  Existing files keep `partial` until they are recreated.
+- Script templates: `Entity.MapperClass` and `Entity.MapperNamespace` are replaced by `Entity.Mappers`.  `Entity.EntityBaseClass`, `Entity.MapperBaseClass`, `EntityContext.ContextBaseClass`, `Model.ModelBaseClass`, `Model.ModelAttributes`, `Model.ModelHeader` and `Model.ValidatorBaseClass` are removed; read the settings from `GeneratorOptions`, or `ModelOptions` in model scripts, instead.
+- New files are written with fewer `using` directives.  Projects with implicit usings turned off may need to add usings to code they write outside the generated regions.
+
+Changes
+
+- mappers copy properties in `Generated Mappings` and `Generated Projections` regions, which are updated on regeneration
+- `ProjectTo` uses a static `Projection` expression, so the expression tree is built once and reused
+- mappers include comments after the generated regions showing how to add custom mappings, such as denormalizing a related entity
+- add mapper `modelNamespace` and `modelDirectory` options to write model to model mappers to a shared project, such as one used by Blazor WebAssembly, while entity mappers stay with the entities
+- add mapper `interfaceNamespace` and `interfaceDirectory` options for the `IMapper` interface.  Default: `{Project.Namespace}.Domain` and `{Project.Directory}\Domain`
+- add `{Mapper.Source}` and `{Mapper.Destination}` variables
+- mapper files write all `using` directives before the namespace and use full names for entity classes, so entities named like `System` types, such as `Task`, don't conflict
+- remove unused `using` directives from the `DbContext`, mapping, query extension, validator and mapper templates; `System` and `System.Collections.Generic` are imported only when a `baseClass` or `attributes` option needs them
+- entity collection navigations are initialized with `List<T>` instead of `HashSet<T>`.  `HashSet<T>` used the entity's own equality, so it could drop new entities when `Equals` was overridden.  The `Generated Constructor` region is updated on regeneration.
+- the `baseClass`, `attributes`, `header` and `directory` options are evaluated for the current entity, model or mapper, so variables such as `{Entity.KeyType}` and `{Model.Name}` can be used in them
+- expose `ModelOptions` to model script templates
+- `initialize` saves the connection string to user secrets when a user secrets id is passed in or already in the configuration file, and no longer also writes it to the configuration file, where it would take precedence over user secrets
+- add the `Tracker.Split.Core` and `Tracker.Split.Shared` sample, with entities and models in separate projects
+
+### Version 9.x
+
+- add support for .NET 11 and Entity Framework Core 11
+- the tool targets .NET 10 and .NET 11; .NET 8 is no longer supported
+- add `typeMapping` `propertyMapping` and `propertyMappingAnnotation` to generate `PrimitiveCollection`, `ComplexProperty` and `ComplexCollection` JSON column mappings (9.2)
+- add `{Entity.KeyType}` variable with the entity's primary key type, a tuple for composite keys (9.3)
+- generated validators use `NotNull()` instead of `NotEmpty()` for required strings (9.3)
+
+### Version 8.x
 
 - add support for .NET 10 while continuing to target .NET 8
 - update generated Entity Framework dependencies for Entity Framework Core 10
@@ -161,10 +201,9 @@ Entity Framework Core Generator supports generating [Read](https://efg.loresoft.
 - remove direct Entity Framework Core dependencies from the tool; Entity Framework Core packages are only needed by generated projects
 - add Oracle database provider support
 - add entity `typeMapping` configuration for mapping native database types to generated .NET types
-- add `typeMapping` `propertyMapping` and `propertyMappingAnnotation` to generate `PrimitiveCollection`, `ComplexProperty` and `ComplexCollection` JSON column mappings
 - generated projects may need matching current Entity Framework Core and provider package versions
 
-### Version 7.0
+### Version 7.x
 
 - support for .net 9
 - update project to use nullable reference types

@@ -90,6 +90,10 @@ public static class OptionMapper
         MapClassBase(option, mapper);
 
         option.Generate = mapper.Generate;
+        option.ModelNamespace = mapper.ModelNamespace;
+        option.ModelDirectory = mapper.ModelDirectory;
+        option.InterfaceNamespace = mapper.InterfaceNamespace;
+        option.InterfaceDirectory = mapper.InterfaceDirectory;
     }
 
     private static void MapUpdate(UpdateModelOptions option, UpdateModel update)

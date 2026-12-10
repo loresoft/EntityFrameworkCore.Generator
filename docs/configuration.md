@@ -272,14 +272,17 @@ model:
       entities: []
       properties: []
 
-  # AutoMapper class configuration
+  # object mapper class configuration, one class per source and destination pair
   mapper:
-    generate: true                  # generate mapper profile class files.  Default: false
-    name: '{Entity.Name}Profile'
-    baseClass: Profile              # Default: AutoMapper.Profile
-    attributes: '[Mapper]'          # attributes to add to the mapper class
+    generate: true                  # generate mapper class files.  Default: false
+    name: '{Mapper.Source}To{Mapper.Destination}Mapper'
+    attributes: '[RegisterSingleton]' # attributes to add to the mapper class
     namespace: '{Project.Namespace}.Domain.Mapping'
     directory: '{Project.Directory}\Domain\Mapping'
+    modelNamespace: '{Project.Namespace}.Domain.Mapping'     # namespace of model to model mappers.  Default: namespace
+    modelDirectory: '{Project.Directory}\Domain\Mapping'      # directory of model to model mappers.  Default: directory
+    interfaceNamespace: '{Project.Namespace}.Domain'         # namespace of the shared IMapper<TSource, TDestination> interface
+    interfaceDirectory: '{Project.Directory}\Domain'          # directory to write IMapper.cs
     document: false                 # include XML documentation
     header: '// mapper file header' # file header
 

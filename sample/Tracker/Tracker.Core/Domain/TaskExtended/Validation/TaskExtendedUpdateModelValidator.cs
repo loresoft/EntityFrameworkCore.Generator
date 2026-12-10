@@ -1,5 +1,3 @@
-using System;
-
 using FluentValidation;
 using Tracker.Core.Domain.Models;
 
@@ -20,6 +18,8 @@ public partial class TaskExtendedUpdateModelValidator
         #region Generated Constructor
         RuleFor(p => p.Browser).MaximumLength(256);
         RuleFor(p => p.OperatingSystem).MaximumLength(256);
+        RuleFor(p => p.CreatedBy).MaximumLength(100);
+        RuleFor(p => p.UpdatedBy).MaximumLength(100);
         #endregion
     }
 

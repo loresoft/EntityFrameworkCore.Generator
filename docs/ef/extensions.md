@@ -13,7 +13,7 @@ This template is off by default.  Set `generate: true` or use the `--extensions`
 Example of a generated query extension class
 
 ```C#
-public static partial class TaskExtensions
+public static class TaskExtensions
 {
     #region Generated Extensions
     public static IQueryable<Task> ByAssignedId(this IQueryable<Task> queryable, Guid? assignedId)

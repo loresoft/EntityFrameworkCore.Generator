@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>Priority</c> entity mapped to the <c>dbo.Priority</c> table.
 /// </summary>
 [Table("Priority", Schema = "dbo")]
-public partial class Priority : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class Priority
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Priority"/> class and its collection navigation properties.
@@ -19,7 +18,7 @@ public partial class Priority : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpda
     public Priority()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -115,7 +114,7 @@ public partial class Priority : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpda
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

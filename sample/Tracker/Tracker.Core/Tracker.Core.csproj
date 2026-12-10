@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AutoMapper" />
+    <PackageReference Include="Arbiter.Mapping" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Injectio" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
@@ -15,6 +15,23 @@
 
   <ItemGroup>
     <Using Include="Injectio.Attributes" />
+    <Using Include="Tracker.Core.Definitions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Data\" />
+    <Folder Include="Data\Entities\" />
+    <Folder Include="Domain\" />
+    <Folder Include="Domain\Audit\Mapping\" />
+    <Folder Include="Domain\Priority\Mapping\" />
+    <Folder Include="Domain\Role\Mapping\" />
+    <Folder Include="Domain\Status\Mapping\" />
+    <Folder Include="Domain\TaskExtended\Mapping\" />
+    <Folder Include="Domain\Task\Mapping\" />
+    <Folder Include="Domain\Tenant\Mapping\" />
+    <Folder Include="Domain\UserLogin\Mapping\" />
+    <Folder Include="Domain\UserRole\Mapping\" />
+    <Folder Include="Domain\User\Mapping\" />
   </ItemGroup>
 
 </Project>

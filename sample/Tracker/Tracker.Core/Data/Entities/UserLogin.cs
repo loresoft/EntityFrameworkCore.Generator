@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>UserLogin</c> entity mapped to the <c>dbo.UserLogin</c> table.
 /// </summary>
 [Table("UserLogin", Schema = "dbo")]
-public partial class UserLogin : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class UserLogin
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="UserLogin"/> class.
@@ -177,7 +176,7 @@ public partial class UserLogin : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpd
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

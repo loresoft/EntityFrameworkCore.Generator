@@ -52,6 +52,105 @@ public class GenerateTest : DatabaseTestBase
         await CompileProjectAsync(projectFile, TestContext.CancellationToken);
     }
 
+    [Fact]
+    public async Task GenerateCommandSeparatesSharedProject()
+    {
+        Assert.False(string.IsNullOrWhiteSpace(_databaseFixture.ConnectionString));
+
+        var solutionDirectory = GetSolutionDirectory();
+        var testResultsDirectory = Path.Combine(solutionDirectory, "TestResults", "Sqlite");
+        var outputDirectory = Path.Combine(testResultsDirectory, "GenerateShared");
+        var coreDirectory = Path.Combine(outputDirectory, "Core");
+        var sharedDirectory = Path.Combine(outputDirectory, "Shared");
+
+        PrepareDirectory(outputDirectory);
+        Directory.CreateDirectory(coreDirectory);
+        Directory.CreateDirectory(sharedDirectory);
+
+        // models, validators, model to model mappers and the mapper interface go to the shared project
+        var optionsFile = PrepareOptionsFile(solutionDirectory, coreDirectory, yaml => yaml
+            .Replace(
+                "    namespace: '{Project.Namespace}.Domain.Models'\n    directory: '{Project.Directory}\\Domain\\{Entity.Name}\\Models'",
+                "    namespace: 'GeneratedProject.Shared.Models'\n    directory: '{Project.Directory}\\..\\Shared\\{Entity.Name}\\Models'",
+                StringComparison.Ordinal)
+            .Replace(
+                "    namespace: '{Project.Namespace}.Domain.Validation'\n    directory: '{Project.Directory}\\Domain\\{Entity.Name}\\Validation'",
+                "    namespace: 'GeneratedProject.Shared.Validation'\n    directory: '{Project.Directory}\\..\\Shared\\{Entity.Name}\\Validation'",
+                StringComparison.Ordinal)
+            .Replace(
+                "    directory: '{Project.Directory}\\Domain\\{Entity.Name}\\Mapping'",
+                "    directory: '{Project.Directory}\\Domain\\{Entity.Name}\\Mapping'\n" +
+                "    modelNamespace: 'GeneratedProject.Shared.Mapping'\n" +
+                "    modelDirectory: '{Project.Directory}\\..\\Shared\\{Entity.Name}\\Mapping'\n" +
+                "    interfaceNamespace: 'GeneratedProject.Shared.Mapping'\n" +
+                "    interfaceDirectory: '{Project.Directory}\\..\\Shared\\Mapping'",
+                StringComparison.Ordinal));
+
+        Assert.Contains("modelNamespace: 'GeneratedProject.Shared.Mapping'", File.ReadAllText(optionsFile));
+        Assert.Contains("'GeneratedProject.Shared.Models'", File.ReadAllText(optionsFile));
+        Assert.Contains("'GeneratedProject.Shared.Validation'", File.ReadAllText(optionsFile));
+
+        await using var serviceProvider = CreateServiceProvider();
+        var app = CreateCommandApp(serviceProvider);
+
+        var exitCode = await app.RunAsync([
+            "generate",
+            "--directory", solutionDirectory,
+            "--file", Path.GetRelativePath(solutionDirectory, optionsFile),
+            "--connection-string", _databaseFixture.ConnectionString
+        ], TestContext.CancellationToken);
+
+        Assert.Equal(0, exitCode);
+
+        var sharedMappers = Directory.GetFiles(sharedDirectory, "*Mapper.cs", SearchOption.AllDirectories);
+        var coreMappers = Directory.GetFiles(coreDirectory, "*Mapper.cs", SearchOption.AllDirectories);
+
+        Assert.NotEmpty(sharedMappers);
+        Assert.NotEmpty(coreMappers);
+        Assert.True(File.Exists(Path.Combine(sharedDirectory, "Mapping", "IMapper.cs")));
+
+        // the shared project can't reference the entities
+        Assert.All(sharedMappers, file => Assert.DoesNotContain("GeneratedProject.Core", File.ReadAllText(file)));
+
+        // the shared project compiles without Entity Framework Core, as in a Blazor WebAssembly client
+        var sharedProject = Path.Combine(sharedDirectory, "GeneratedProject.Shared.csproj");
+        File.WriteAllText(sharedProject, """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="FluentValidation" />
+                <PackageReference Include="NetTopologySuite" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        await CompileProjectAsync(sharedProject, TestContext.CancellationToken);
+
+        var coreProject = Path.Combine(coreDirectory, "GeneratedProject.Core.csproj");
+        File.WriteAllText(coreProject, """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+                <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.NetTopologySuite" />
+              </ItemGroup>
+              <ItemGroup>
+                <ProjectReference Include="..\Shared\GeneratedProject.Shared.csproj" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        await CompileProjectAsync(coreProject, TestContext.CancellationToken);
+    }
+
     private static ServiceProvider CreateServiceProvider()
     {
         var services = new ServiceCollection();
@@ -81,7 +180,7 @@ public class GenerateTest : DatabaseTestBase
         Directory.CreateDirectory(directory);
     }
 
-    private static string PrepareOptionsFile(string solutionDirectory, string outputDirectory)
+    private static string PrepareOptionsFile(string solutionDirectory, string outputDirectory, Func<string, string>? configure = null)
     {
         var sourceFile = Path.Combine(
             solutionDirectory,
@@ -92,6 +191,12 @@ public class GenerateTest : DatabaseTestBase
 
         var yaml = File.ReadAllText(sourceFile)
             .Replace("  directory: .\\", $"  directory: '{outputDirectory.Replace("'", "''")}'", StringComparison.Ordinal);
+
+        // normalize line endings so configure can match multi-line text
+        yaml = yaml.ReplaceLineEndings("\n");
+
+        if (configure != null)
+            yaml = configure(yaml);
 
         File.WriteAllText(targetFile, yaml);
 
@@ -109,7 +214,6 @@ public class GenerateTest : DatabaseTestBase
                 <Nullable>enable</Nullable>
               </PropertyGroup>
               <ItemGroup>
-                <PackageReference Include="AutoMapper" />
                 <PackageReference Include="FluentValidation" />
                 <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
                 <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.NetTopologySuite" />

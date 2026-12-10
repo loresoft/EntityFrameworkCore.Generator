@@ -6,7 +6,7 @@ Entity Framework Core Generator supports context variables in the yaml configura
 
 To use the variable in the yaml file, wrap them with `{}` brackets.  Example `{Database.Name}`
 
-The `baseClass`, `attributes`, `header` and `directory` options are evaluated when the file is written, so the entity variables (`{Table.*}`, `{Entity.*}`) and, for model and validator classes, `{Model.Name}` are available.
+The `baseClass`, `attributes`, `header` and `directory` options are evaluated when the file is written, so the entity variables (`{Table.*}`, `{Entity.*}`) are available.  For model and validator classes `{Model.Name}` is also available, and for mapper classes `{Mapper.Source}` and `{Mapper.Destination}` are available.
 
 A variable that isn't defined evaluates to an empty string.  To write a literal bracket, double it.  For example `{{` outputs `{` and `}}` outputs `}`.
 
@@ -61,6 +61,16 @@ model:
 
 `{Model.Name}` is the name of the current model
 
+### Mapper Source and Destination
+
+`{Mapper.Source}` and `{Mapper.Destination}` are the source and destination class names of the current [object mapper](md/mapper.md), for example `Status` and `StatusReadModel`
+
+```YAML
+model:
+  mapper:
+    generate: true
+    name: '{Mapper.Source}To{Mapper.Destination}Mapper'
+```
 ## Examples
 
 Use the table schema to organize entities into folders
@@ -109,8 +119,7 @@ model:
     baseClass: EntityUpdateModel
   mapper:
     generate: true
-    name: '{Entity.Name}Profile'
-    baseClass: Profile
+    name: '{Mapper.Source}To{Mapper.Destination}Mapper'
     namespace: '{Project.Namespace}.Domain.Mapping'
     directory: '{Project.Directory}\Domain\{Entity.Name}\Mapping'
   validator:

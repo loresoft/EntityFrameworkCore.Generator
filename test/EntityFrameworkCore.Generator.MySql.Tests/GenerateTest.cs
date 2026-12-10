@@ -110,7 +110,6 @@ public class GenerateTest : DatabaseTestBase
                 <Nullable>enable</Nullable>
               </PropertyGroup>
               <ItemGroup>
-                <PackageReference Include="AutoMapper" />
                 <PackageReference Include="FluentValidation" />
                 <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" />
                 <PackageReference Include="Pomelo.EntityFrameworkCore.MySql.NetTopologySuite" />

@@ -24,12 +24,12 @@ public class MappingClassTemplate : CodeTemplateBase
         if (Options.Data.Mapping.Header.HasValue())
             CodeBuilder.AppendLine(Options.Data.Mapping.Header).AppendLine();
 
-        CodeBuilder.AppendLine("using System;");
-        CodeBuilder.AppendLine("using System.Collections.Generic;");
-        CodeBuilder.AppendLine();
-        CodeBuilder.AppendLine("using Microsoft.EntityFrameworkCore;");
-        CodeBuilder.AppendLine("using Microsoft.EntityFrameworkCore.Metadata.Builders;");
-        CodeBuilder.AppendLine();
+        GenerateUsings(
+            _entity.MappingNamespace,
+            [
+                "Microsoft.EntityFrameworkCore",
+                "Microsoft.EntityFrameworkCore.Metadata.Builders"
+            ]);
 
         CodeBuilder.Append($"namespace {_entity.MappingNamespace}");
 
@@ -67,7 +67,7 @@ public class MappingClassTemplate : CodeTemplateBase
             GenerateClassDocumentation(safeName);
         }
 
-        CodeBuilder.AppendLine($"public partial class {mappingClass}");
+        CodeBuilder.AppendLine($"public class {mappingClass}");
 
         using (CodeBuilder.Indent())
             CodeBuilder.AppendLine($": IEntityTypeConfiguration<{safeName}>");

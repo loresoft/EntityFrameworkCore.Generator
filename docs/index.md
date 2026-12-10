@@ -8,7 +8,7 @@ Entity Framework Core Generator (`efg`) is a .NET command-line tool that generat
 - Safe regeneration: only generated `#region` blocks are replaced, so your own code is kept
 - Rename-friendly: entity, property and `DbSet` renames made with refactoring tools are preserved
 - Optional query extension methods for each primary key and index
-- Optional read, create and update view models, [FluentValidation](https://docs.fluentvalidation.net/) validators and [AutoMapper](https://automapper.org/) profiles
+- Optional read, create and update view models, [FluentValidation](https://docs.fluentvalidation.net/) validators and dependency-free object mappers
 - Support for SQL Server, PostgreSQL, MySQL, SQLite and Oracle
 - Nullable reference types, file-scoped namespaces and XML documentation
 - Native type mapping, including JSON primitive collections and complex types

@@ -95,6 +95,35 @@ public class OptionsTests
     }
 
     [Fact]
+    public void LoadMapperModelOptions()
+    {
+        const string yaml =
+            """
+            model:
+              mapper:
+                generate: true
+                modelNamespace: Tracker.Shared.Mapping
+                modelDirectory: ..\Tracker.Shared\Mapping
+                interfaceNamespace: Tracker.Shared.Mapping
+                interfaceDirectory: ..\Tracker.Shared\Mapping
+            """;
+
+        var serializer = new ConfigurationSerializer(NullLogger<ConfigurationSerializer>.Instance);
+        using var reader = new StringReader(yaml);
+
+        var model = serializer.Load(reader);
+
+        Assert.NotNull(model);
+
+        var options = OptionMapper.Map(model);
+
+        Assert.Equal("Tracker.Shared.Mapping", options.Model.Mapper.ModelNamespace);
+        Assert.Equal(@"..\Tracker.Shared\Mapping", options.Model.Mapper.ModelDirectory);
+        Assert.Equal("Tracker.Shared.Mapping", options.Model.Mapper.InterfaceNamespace);
+        Assert.Equal(@"..\Tracker.Shared\Mapping", options.Model.Mapper.InterfaceDirectory);
+    }
+
+    [Fact]
     public void LoadSystemTypeAnnotation()
     {
         const string yaml =

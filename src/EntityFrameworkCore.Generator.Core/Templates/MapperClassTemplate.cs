@@ -6,11 +6,11 @@ namespace EntityFrameworkCore.Generator.Templates;
 
 public class MapperClassTemplate : CodeTemplateBase
 {
-    private readonly Entity _entity;
+    private readonly Mapper _mapper;
 
-    public MapperClassTemplate(Entity entity, GeneratorOptions options) : base(options)
+    public MapperClassTemplate(Mapper mapper, GeneratorOptions options) : base(options)
     {
-        _entity = entity;
+        _mapper = mapper;
     }
 
     public override string WriteCode()
@@ -20,34 +20,36 @@ public class MapperClassTemplate : CodeTemplateBase
         if (Options.Model.Mapper.Header.HasValue())
             CodeBuilder.AppendLine(Options.Model.Mapper.Header).AppendLine();
 
-        CodeBuilder.AppendLine("using System;");
-        CodeBuilder.AppendLine();
-        CodeBuilder.AppendLine("using AutoMapper;");
-        CodeBuilder.AppendLine();
+        var sourceType = GetSourceType();
+        var destinationType = GetDestinationType();
 
-        var imports = new SortedSet<string>
+        GenerateUsings(
+            _mapper.MapperNamespace,
+            [
+                "System",
+                "System.Diagnostics.CodeAnalysis",
+                "System.Linq",
+                "System.Linq.Expressions",
+                Options.Model.Mapper.InterfaceNamespace,
+                sourceType.Import,
+                destinationType.Import,
+                .. Options.Model.Mapper.Attributes.GetDefaultNamespaces()
+            ]);
+
+        // the IMapper contract uses nullable annotations
+        if (!Options.Project.Nullable)
         {
-            _entity.EntityNamespace
-        };
-
-        foreach (var model in _entity.Models)
-            imports.Add(model.ModelNamespace);
-
-        foreach (var import in imports)
-        {
-            if (_entity.MapperNamespace != import)
-                CodeBuilder.AppendLine($"using {import};");
+            CodeBuilder.AppendLine("#nullable enable");
+            CodeBuilder.AppendLine();
         }
 
-        CodeBuilder.AppendLine();
-
-        CodeBuilder.Append($"namespace {_entity.MapperNamespace}");
+        CodeBuilder.Append($"namespace {_mapper.MapperNamespace}");
 
         if (Options.Project.FileScopedNamespace)
         {
             CodeBuilder.AppendLine(";");
             CodeBuilder.AppendLine();
-            GenerateClass();
+            GenerateClass(sourceType.Name, destinationType.Name);
         }
         else
         {
@@ -55,9 +57,7 @@ public class MapperClassTemplate : CodeTemplateBase
             CodeBuilder.AppendLine("{");
 
             using (CodeBuilder.Indent())
-            {
-                GenerateClass();
-            }
+                GenerateClass(sourceType.Name, destinationType.Name);
 
             CodeBuilder.AppendLine("}");
         }
@@ -65,153 +65,202 @@ public class MapperClassTemplate : CodeTemplateBase
         return CodeBuilder.ToString();
     }
 
-    private void GenerateClass()
+    private void GenerateClass(string sourceType, string destinationType)
     {
-        var entityClass = _entity.EntityClass.ToSafeName();
-        var entityFullName = $"{_entity.EntityNamespace}.{entityClass}";
-        var mapperClass = _entity.MapperClass.ToSafeName();
+        var mapperClass = _mapper.MapperClass.ToSafeName();
 
         if (Options.Model.Mapper.Document)
-        {
-            GenerateClassDocumentation(entityFullName);
-        }
+            GenerateClassDocumentation();
+
         if (Options.Model.Mapper.Attributes.HasValue())
-        {
             CodeBuilder.AppendLine(Options.Model.Mapper.Attributes);
-        }
-        CodeBuilder.AppendLine($"public partial class {mapperClass}");
 
-        var mapperBaseClass = Options.Model.Mapper.BaseClass;
-        if (mapperBaseClass.HasValue())
-        {
-            using (CodeBuilder.Indent())
-                CodeBuilder.AppendLine($": {mapperBaseClass.ToSafeName()}");
-        }
+        CodeBuilder.AppendLine($"internal sealed class {mapperClass}");
+
+        using (CodeBuilder.Indent())
+            CodeBuilder.AppendLine($": {MapperInterfaceTemplate.InterfaceName}<{sourceType}, {destinationType}>");
 
         CodeBuilder.AppendLine("{");
 
         using (CodeBuilder.Indent())
         {
-            GenerateConstructor();
+            GenerateProjection(sourceType, destinationType);
+            CodeBuilder.AppendLine();
+
+            GenerateMapNew(sourceType, destinationType);
+            CodeBuilder.AppendLine();
+
+            GenerateMapExisting(sourceType, destinationType);
+            CodeBuilder.AppendLine();
+
+            GenerateProjectTo(sourceType, destinationType);
         }
 
         CodeBuilder.AppendLine("}");
     }
 
-    private void GenerateConstructor()
+    private void GenerateMapNew(string sourceType, string destinationType)
     {
-        var mapperClass = _entity.MapperClass.ToSafeName();
-        var mapperFullName = $"{_entity.MapperNamespace}.{mapperClass}";
+        if (Options.Model.Mapper.Document)
+            CodeBuilder.AppendLine("/// <inheritdoc />");
 
-        var entityClass = _entity.EntityClass.ToSafeName();
-        var entityFullName = $"{_entity.EntityNamespace}.{entityClass}";
+        CodeBuilder.AppendLine("[return: NotNullIfNotNull(nameof(source))]");
+        CodeBuilder.AppendLine($"public {destinationType}? Map({sourceType}? source)");
+        CodeBuilder.AppendLine("{");
 
+        using (CodeBuilder.Indent())
+        {
+            CodeBuilder.AppendLine("if (source is null)");
+            using (CodeBuilder.Indent())
+                CodeBuilder.AppendLine("return default;");
+
+            CodeBuilder.AppendLine();
+            CodeBuilder.AppendLine($"var destination = new {destinationType}();");
+            CodeBuilder.AppendLine("Map(source, destination);");
+            CodeBuilder.AppendLine();
+            CodeBuilder.AppendLine("return destination;");
+        }
+
+        CodeBuilder.AppendLine("}");
+    }
+
+    private void GenerateMapExisting(string sourceType, string destinationType)
+    {
+        if (Options.Model.Mapper.Document)
+            CodeBuilder.AppendLine("/// <inheritdoc />");
+
+        CodeBuilder.AppendLine($"public void Map({sourceType} source, {destinationType} destination)");
+        CodeBuilder.AppendLine("{");
+
+        using (CodeBuilder.Indent())
+        {
+            CodeBuilder.AppendLine("ArgumentNullException.ThrowIfNull(source);");
+            CodeBuilder.AppendLine("ArgumentNullException.ThrowIfNull(destination);");
+            CodeBuilder.AppendLine();
+
+            CodeBuilder.AppendLine("#region Generated Mappings");
+            foreach (var (source, destination) in _mapper.GetPropertyMaps())
+                CodeBuilder.AppendLine($"destination.{destination.PropertyName.ToSafeName()} = source.{source.PropertyName.ToSafeName()};");
+            CodeBuilder.AppendLine("#endregion");
+            CodeBuilder.AppendLine();
+            CodeBuilder.AppendLine("// add custom mappings below, outside the generated region, so they are kept on regeneration");
+
+            if (IsSourceEntity())
+            {
+                CodeBuilder.AppendLine("// e.g. denormalize a related entity, the navigation property must be loaded with Include");
+                CodeBuilder.AppendLine("// destination.PriorityName = source.Priority?.Name;");
+            }
+            else
+            {
+                CodeBuilder.AppendLine("// e.g. destination.Id = source.Id;");
+            }
+        }
+
+        CodeBuilder.AppendLine("}");
+    }
+
+    // built once and reused, an inline lambda would rebuild the expression tree on every ProjectTo call
+    private void GenerateProjection(string sourceType, string destinationType)
+    {
         if (Options.Model.Mapper.Document)
         {
-            GenerateConstructorDocumentation(mapperFullName, entityFullName);
+            CodeBuilder.AppendLine("/// <summary>");
+            CodeBuilder.AppendLine("/// The projection expression used by <see cref=\"ProjectTo\"/>.");
+            CodeBuilder.AppendLine("/// </summary>");
         }
 
-        CodeBuilder.AppendLine($"public {mapperClass}()");
+        CodeBuilder.AppendLine($"private static readonly Expression<Func<{sourceType}, {destinationType}>> Projection = src => new {destinationType}");
         CodeBuilder.AppendLine("{");
-
-        string? readFullName = null;
-        string? updateFullName = null;
 
         using (CodeBuilder.Indent())
         {
-            foreach (var model in _entity.Models)
+            CodeBuilder.AppendLine("#region Generated Projections");
+            foreach (var (source, destination) in _mapper.GetPropertyMaps())
+                CodeBuilder.AppendLine($"{destination.PropertyName.ToSafeName()} = src.{source.PropertyName.ToSafeName()},");
+            CodeBuilder.AppendLine("#endregion");
+            CodeBuilder.AppendLine();
+            CodeBuilder.AppendLine("// add custom projections below, outside the generated region, so they are kept on regeneration");
+            CodeBuilder.AppendLine("// keep them in sync with Map, and use only expressions the database provider can translate");
+
+            if (IsSourceEntity())
             {
-                var modelClass = model.ModelClass.ToSafeName();
-                var modelFullName = $"{model.ModelNamespace}.{modelClass}";
-
-                switch (model.ModelType)
-                {
-                    case ModelType.Read:
-                        readFullName = modelFullName;
-                        CodeBuilder.AppendLine($"CreateMap<{entityFullName}, {modelFullName}>();").AppendLine();
-                        break;
-                    case ModelType.Create:
-                        CodeBuilder.AppendLine($"CreateMap<{modelFullName}, {entityFullName}>();").AppendLine();
-                        CodeBuilder.AppendLine($"CreateMap<{entityFullName}, {modelFullName}>();").AppendLine();
-                        break;
-                    case ModelType.Update:
-                        updateFullName = modelFullName;
-                        CodeBuilder.AppendLine($"CreateMap<{entityFullName}, {modelFullName}>();").AppendLine();
-                        CodeBuilder.AppendLine($"CreateMap<{modelFullName}, {entityFullName}>();").AppendLine();
-                        break;
-                }
+                CodeBuilder.AppendLine("// e.g. denormalize a related entity, translated to a join so no Include is needed");
+                CodeBuilder.AppendLine("// PriorityName = src.Priority.Name,");
             }
+            else
+            {
+                CodeBuilder.AppendLine("// e.g. Id = src.Id,");
+            }
+        }
 
-            // include support for coping read model to update model
-            if (readFullName.HasValue() && updateFullName.HasValue())
-                CodeBuilder.AppendLine($"CreateMap<{readFullName}, {updateFullName}>();").AppendLine();
+        CodeBuilder.AppendLine("};");
+    }
 
+    private void GenerateProjectTo(string sourceType, string destinationType)
+    {
+        if (Options.Model.Mapper.Document)
+            CodeBuilder.AppendLine("/// <inheritdoc />");
+
+        CodeBuilder.AppendLine($"public IQueryable<{destinationType}> ProjectTo(IQueryable<{sourceType}> source)");
+        CodeBuilder.AppendLine("{");
+
+        using (CodeBuilder.Indent())
+        {
+            CodeBuilder.AppendLine("ArgumentNullException.ThrowIfNull(source);");
+            CodeBuilder.AppendLine();
+            CodeBuilder.AppendLine("return source.Select(Projection);");
         }
 
         CodeBuilder.AppendLine("}");
-        CodeBuilder.AppendLine();
     }
 
-    private void GenerateClassDocumentation(string entityClass)
+    // only an entity source has navigation properties to denormalize from
+    private bool IsSourceEntity()
     {
-        var sourceName = ToXmlText(GetQualifiedTableName());
-        var sourceType = _entity.IsView ? "view" : "table";
-        var modelDescription = GetModelDescription();
+        return _mapper.MapperType == MapperType.Entity
+            && IsEntity(_mapper.SourceNamespace, _mapper.SourceClass);
+    }
+
+    private void GenerateClassDocumentation()
+    {
+        var sourceFullName = $"{_mapper.SourceNamespace}.{_mapper.SourceClass.ToSafeName()}";
+        var destinationFullName = $"{_mapper.DestinationNamespace}.{_mapper.DestinationClass.ToSafeName()}";
 
         CodeBuilder.AppendLine("/// <summary>");
-
-        if (sourceName.HasValue())
-            CodeBuilder.AppendLine($"/// Configures AutoMapper mappings for the <see cref=\"{entityClass}\" /> entity mapped to the <c>{sourceName}</c> {sourceType}{modelDescription}.");
-        else
-            CodeBuilder.AppendLine($"/// Configures AutoMapper mappings for the <see cref=\"{entityClass}\" /> entity{modelDescription}.");
-
+        CodeBuilder.AppendLine($"/// Maps <see cref=\"{sourceFullName}\" /> instances to <see cref=\"{destinationFullName}\" /> instances.");
         CodeBuilder.AppendLine("/// </summary>");
     }
 
-    private void GenerateConstructorDocumentation(string mapperClass, string entityClass)
+    private MapperTypeName GetSourceType()
+        => GetTypeName(_mapper.SourceNamespace, _mapper.SourceClass);
+
+    private MapperTypeName GetDestinationType()
+        => GetTypeName(_mapper.DestinationNamespace, _mapper.DestinationClass);
+
+    private MapperTypeName GetTypeName(string @namespace, string className)
     {
-        CodeBuilder.AppendLine("/// <summary>");
-        CodeBuilder.AppendLine($"/// Initializes a new instance of the <see cref=\"{mapperClass}\"/> class and creates mappings for <see cref=\"{entityClass}\" />.");
-        CodeBuilder.AppendLine("/// </summary>");
+        var safeName = className.ToSafeName();
+
+        if (@namespace.IsNullOrEmpty())
+            return new MapperTypeName(safeName, null);
+
+        // the source and destination classes can share a name when they are in different namespaces
+        if (string.Equals(_mapper.SourceClass.ToSafeName(), _mapper.DestinationClass.ToSafeName(), StringComparison.Ordinal))
+            return new MapperTypeName($"global::{@namespace}.{safeName}", null);
+
+        // entities use the full name, like the DbContext, so an entity named Task doesn't conflict with System.Threading.Tasks.Task
+        if (IsEntity(@namespace, className))
+            return new MapperTypeName($"{@namespace}.{safeName}", null);
+
+        return new MapperTypeName(safeName, @namespace);
     }
 
-    private string GetModelDescription()
+    private bool IsEntity(string @namespace, string className)
     {
-        var modelTypes = _entity.Models
-            .Select(model => model.ModelType switch
-            {
-                ModelType.Create => "create",
-                ModelType.Update => "update",
-                _ => "read"
-            })
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(value => value, StringComparer.Ordinal)
-            .ToList();
-
-        return modelTypes.Count == 0
-            ? string.Empty
-            : $" and its generated {FormatList(modelTypes)} models";
+        return string.Equals(className, _mapper.Entity?.EntityClass, StringComparison.Ordinal)
+            && string.Equals(@namespace, _mapper.Entity?.EntityNamespace, StringComparison.Ordinal);
     }
 
-    private static string FormatList(IReadOnlyList<string> values)
-    {
-        return values.Count switch
-        {
-            0 => string.Empty,
-            1 => values[0],
-            2 => $"{values[0]} and {values[1]}",
-            _ => $"{string.Join(", ", values.Take(values.Count - 1))}, and {values[^1]}"
-        };
-    }
-
-    private string? GetQualifiedTableName()
-    {
-        if (_entity.TableName.IsNullOrEmpty())
-            return _entity.TableName;
-
-        return _entity.TableSchema.HasValue()
-            ? $"{_entity.TableSchema}.{_entity.TableName}"
-            : _entity.TableName;
-    }
-
+    // the type name to write, and the namespace to import for it, if any
+    private readonly record struct MapperTypeName(string Name, string? Import);
 }

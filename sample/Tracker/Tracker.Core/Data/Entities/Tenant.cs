@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>Tenant</c> entity mapped to the <c>dbo.Tenant</c> table.
 /// </summary>
 [Table("Tenant", Schema = "dbo")]
-public partial class Tenant : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class Tenant
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Tenant"/> class and its collection navigation properties.
@@ -19,7 +18,7 @@ public partial class Tenant : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdate
     public Tenant()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -106,7 +105,7 @@ public partial class Tenant : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdate
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

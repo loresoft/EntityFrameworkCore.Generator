@@ -7,7 +7,7 @@ The data context template outputs the Entity Framework `DbContext` class with a 
 Sample generated class from this template.
 
 ```C#
-public partial class TrackerContext : DbContext
+public class TrackerContext : DbContext
 {
     public TrackerContext(DbContextOptions<TrackerContext> options)
         : base(options)

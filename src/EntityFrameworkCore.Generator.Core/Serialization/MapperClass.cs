@@ -14,8 +14,10 @@ public class MapperClass : ClassBase
         Namespace = "{Project.Namespace}.Domain.Mapping";
         Directory = @"{Project.Directory}\Domain\Mapping";
 
-        BaseClass = "AutoMapper.Profile";
-        Name = "{Entity.Name}Profile";
+        Name = "{Mapper.Source}To{Mapper.Destination}Mapper";
+
+        InterfaceNamespace = "{Project.Namespace}.Domain";
+        InterfaceDirectory = @"{Project.Directory}\Domain";
     }
 
     /// <summary>
@@ -25,4 +27,24 @@ public class MapperClass : ClassBase
     ///   <c>true</c> to generate; otherwise, <c>false</c>.
     /// </value>
     public bool Generate { get; set; }
+
+    /// <summary>
+    /// Gets or sets the namespace of the model to model mapper classes.  When not set, <see cref="ClassBase.Namespace"/> is used.
+    /// </summary>
+    public string? ModelNamespace { get; set; }
+
+    /// <summary>
+    /// Gets or sets the output directory of the model to model mapper classes.  When not set, <see cref="ClassBase.Directory"/> is used.
+    /// </summary>
+    public string? ModelDirectory { get; set; }
+
+    /// <summary>
+    /// Gets or sets the namespace of the generated <c>IMapper&lt;TSource, TDestination&gt;</c> interface.
+    /// </summary>
+    public string? InterfaceNamespace { get; set; }
+
+    /// <summary>
+    /// Gets or sets the output directory of the generated <c>IMapper&lt;TSource, TDestination&gt;</c> interface.
+    /// </summary>
+    public string? InterfaceDirectory { get; set; }
 }

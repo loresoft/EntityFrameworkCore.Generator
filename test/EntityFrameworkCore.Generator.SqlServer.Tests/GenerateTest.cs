@@ -109,7 +109,6 @@ public class GenerateTest : DatabaseTestBase
                 <Nullable>enable</Nullable>
               </PropertyGroup>
               <ItemGroup>
-                <PackageReference Include="AutoMapper" />
                 <PackageReference Include="FluentValidation" />
                 <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
                 <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer.NetTopologySuite" />

@@ -20,14 +20,14 @@ public class ValidatorClassTemplate : CodeTemplateBase
         if (Options.Model.Validator.Header.HasValue())
             CodeBuilder.AppendLine(Options.Model.Validator.Header).AppendLine();
 
-        CodeBuilder.AppendLine("using System;");
-        CodeBuilder.AppendLine();
-        CodeBuilder.AppendLine("using FluentValidation;");
-
-        if (_model.ModelNamespace != _model.ValidatorNamespace)
-            CodeBuilder.AppendLine($"using {_model.ModelNamespace};");
-
-        CodeBuilder.AppendLine();
+        GenerateUsings(
+            _model.ValidatorNamespace,
+            [
+                "FluentValidation",
+                _model.ModelNamespace,
+                .. Options.Model.Validator.BaseClass.GetDefaultNamespaces(),
+                .. Options.Model.Validator.Attributes.GetDefaultNamespaces()
+            ]);
 
         CodeBuilder.Append($"namespace {_model.ValidatorNamespace}");
 
@@ -67,7 +67,7 @@ public class ValidatorClassTemplate : CodeTemplateBase
         {
             CodeBuilder.AppendLine(Options.Model.Validator.Attributes);
         }
-        CodeBuilder.AppendLine($"public partial class {validatorClass}");
+        CodeBuilder.AppendLine($"public class {validatorClass}");
 
         var validatorBase = Options.Model.Validator.BaseClass;
         if (validatorBase.HasValue())

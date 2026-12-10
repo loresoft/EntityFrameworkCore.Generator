@@ -9,7 +9,7 @@ This template is off by default.  Set `generate: true` or use the `--models` com
 Example of a generated model class
 
 ```c#
-public partial class StatusUpdateModel
+public class StatusUpdateModel
     : EntityUpdateModel<Guid>
 {
     #region Generated Properties

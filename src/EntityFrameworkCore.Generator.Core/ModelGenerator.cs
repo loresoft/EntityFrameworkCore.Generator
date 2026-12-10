@@ -557,19 +557,85 @@ public partial class ModelGenerator
             CreateModel(entity, _options.Model.Update, ModelType.Update);
 
         if (entity.Models.Count > 0)
-        {
-            var mapperNamespace = _options.Model.Mapper.Namespace ?? "Data.Mapper";
-
-            var mapperClass = ToLegalName(_options.Model.Mapper.Name);
-            mapperClass = _namer.UniqueModelName(mapperNamespace, mapperClass);
-
-            entity.MapperClass = mapperClass;
-            entity.MapperNamespace = mapperNamespace;
-        }
+            CreateMappers(entity);
 
         _options.Variables.Remove(entity);
 
         entity.Models.IsProcessed = true;
+    }
+
+    private void CreateMappers(Entity entity)
+    {
+        var readModel = entity.Models.FirstOrDefault(m => m.ModelType == ModelType.Read);
+        var createModel = entity.Models.FirstOrDefault(m => m.ModelType == ModelType.Create);
+        var updateModel = entity.Models.FirstOrDefault(m => m.ModelType == ModelType.Update);
+
+        if (readModel != null)
+            CreateMapper(entity, entity, readModel);
+
+        if (createModel != null)
+            CreateMapper(entity, createModel, entity);
+
+        if (updateModel != null)
+        {
+            CreateMapper(entity, entity, updateModel);
+            CreateMapper(entity, updateModel, entity);
+        }
+
+        if (readModel != null && updateModel != null)
+            CreateMapper(entity, readModel, updateModel);
+
+        if (readModel != null && createModel != null)
+            CreateMapper(entity, readModel, createModel);
+
+        if (updateModel != null && createModel != null)
+            CreateMapper(entity, updateModel, createModel);
+    }
+
+    private void CreateMapper(Entity entity, Entity source, Model destination)
+        => CreateMapper(entity, MapperType.Entity, source.EntityNamespace, source.EntityClass, source.Properties, destination.ModelNamespace, destination.ModelClass, destination.Properties);
+
+    private void CreateMapper(Entity entity, Model source, Entity destination)
+        => CreateMapper(entity, MapperType.Entity, source.ModelNamespace, source.ModelClass, source.Properties, destination.EntityNamespace, destination.EntityClass, destination.Properties);
+
+    private void CreateMapper(Entity entity, Model source, Model destination)
+        => CreateMapper(entity, MapperType.Model, source.ModelNamespace, source.ModelClass, source.Properties, destination.ModelNamespace, destination.ModelClass, destination.Properties);
+
+    private void CreateMapper(
+        Entity entity,
+        MapperType mapperType,
+        string sourceNamespace,
+        string sourceClass,
+        Metadata.Generation.PropertyCollection sourceProperties,
+        string destinationNamespace,
+        string destinationClass,
+        Metadata.Generation.PropertyCollection destinationProperties)
+    {
+        var mapper = new Mapper
+        {
+            Entity = entity,
+            MapperType = mapperType,
+            SourceNamespace = sourceNamespace,
+            SourceClass = sourceClass,
+            SourceProperties = sourceProperties,
+            DestinationNamespace = destinationNamespace,
+            DestinationClass = destinationClass,
+            DestinationProperties = destinationProperties
+        };
+
+        _options.Variables.Set(mapper);
+
+        var mapperNamespace = _options.Model.Mapper.GetNamespace(mapperType) ?? "Data.Mapper";
+
+        var mapperClass = ToLegalName(_options.Model.Mapper.Name);
+        mapperClass = _namer.UniqueModelName(mapperNamespace, mapperClass);
+
+        _options.Variables.Remove(mapper);
+
+        mapper.MapperNamespace = mapperNamespace;
+        mapper.MapperClass = mapperClass;
+
+        entity.Mappers.Add(mapper);
     }
 
     private void CreateModel<TOption>(Entity entity, TOption options, ModelType modelType)

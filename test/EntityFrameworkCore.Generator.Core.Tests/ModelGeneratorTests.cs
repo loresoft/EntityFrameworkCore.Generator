@@ -5,6 +5,7 @@ using System.IO;
 using EntityFrameworkCore.Generator.Extensions;
 using EntityFrameworkCore.Generator.Metadata.Generation;
 using EntityFrameworkCore.Generator.Options;
+using EntityFrameworkCore.Generator.Parsing;
 using EntityFrameworkCore.Generator.Scripts;
 using EntityFrameworkCore.Generator.Templates;
 
@@ -83,8 +84,18 @@ public class ModelGeneratorTests
         Assert.Equal("TestDatabase.Data.Entities", firstEntity.EntityNamespace);
         Assert.Equal("TestTableMap", firstEntity.MappingClass);
         Assert.Equal("TestDatabase.Data.Mapping", firstEntity.MappingNamespace);
-        Assert.Equal("TestTableProfile", firstEntity.MapperClass);
-        Assert.Equal("TestDatabase.Domain.Mapping", firstEntity.MapperNamespace);
+        Assert.Equal(
+            [
+                "TestTableToTestTableReadModelMapper",
+                "TestTableCreateModelToTestTableMapper",
+                "TestTableToTestTableUpdateModelMapper",
+                "TestTableUpdateModelToTestTableMapper",
+                "TestTableReadModelToTestTableUpdateModelMapper",
+                "TestTableReadModelToTestTableCreateModelMapper",
+                "TestTableUpdateModelToTestTableCreateModelMapper"
+            ],
+            firstEntity.Mappers.Select(m => m.MapperClass));
+        Assert.All(firstEntity.Mappers, m => Assert.Equal("TestDatabase.Domain.Mapping", m.MapperNamespace));
 
         Assert.Equal(2, firstEntity.Properties.Count);
         Assert.Equal(3, firstEntity.Models.Count);
@@ -413,8 +424,18 @@ public class ModelGeneratorTests
         Assert.Equal("TestDatabase.Data.Entities", firstEntity.EntityNamespace);
         Assert.Equal("TestTableMap", firstEntity.MappingClass);
         Assert.Equal("TestDatabase.Data.Mapping", firstEntity.MappingNamespace);
-        Assert.Equal("TestTableProfile", firstEntity.MapperClass);
-        Assert.Equal("TestDatabase.Domain.Mapping", firstEntity.MapperNamespace);
+        Assert.Equal(
+            [
+                "TestTableToTestTableReadModelMapper",
+                "TestTableCreateModelToTestTableMapper",
+                "TestTableToTestTableUpdateModelMapper",
+                "TestTableUpdateModelToTestTableMapper",
+                "TestTableReadModelToTestTableUpdateModelMapper",
+                "TestTableReadModelToTestTableCreateModelMapper",
+                "TestTableUpdateModelToTestTableCreateModelMapper"
+            ],
+            firstEntity.Mappers.Select(m => m.MapperClass));
+        Assert.All(firstEntity.Mappers, m => Assert.Equal("TestDatabase.Domain.Mapping", m.MapperNamespace));
 
         Assert.Equal(2, firstEntity.Properties.Count);
         Assert.Equal(3, firstEntity.Models.Count);
@@ -473,6 +494,7 @@ public class ModelGeneratorTests
         var modelCode = new ModelClassTemplate(model, generatorOptions).WriteCode();
         Assert.Contains("public NetTopologySuite.Geometries.Geometry Geometry { get; set; } = null!;", modelCode);
         Assert.Contains("public List<string?>? Tags { get; set; }", modelCode);
+        Assert.DoesNotContain("partial", modelCode);
     }
 
     [Fact]
@@ -774,7 +796,8 @@ public class ModelGeneratorTests
         generatorOptions.Model.Read.Attributes = "[Register<{Model.Name}>]";
         generatorOptions.Model.Read.Header = "// {Model.Name} for {Entity.Name}";
         generatorOptions.Model.Create.Generate = true;
-        generatorOptions.Model.Mapper.BaseClass = "Profile<{Entity.Name}, {Entity.KeyType}>";
+        generatorOptions.Model.Mapper.Name = "{Entity.Name}{Mapper.Source}To{Mapper.Destination}";
+        generatorOptions.Model.Mapper.Attributes = "[Register<IMapper<{Mapper.Source}, {Mapper.Destination}>>]";
         generatorOptions.Model.Validator.BaseClass = "AbstractValidator<{Model.Name}>";
 
         var databaseModel = CreateDatabaseModel("TestDatabase",
@@ -800,7 +823,11 @@ public class ModelGeneratorTests
         var validatorCode = new ValidatorClassTemplate(createModel, generatorOptions).WriteCode();
         generatorOptions.Variables.Remove(createModel);
 
-        var mapperCode = new MapperClassTemplate(entity, generatorOptions).WriteCode();
+        var createMapper = Assert.Single(entity.Mappers, m => m.SourceClass == "PersonCreateModel" && m.DestinationClass == "Person");
+
+        generatorOptions.Variables.Set(createMapper);
+        var mapperCode = new MapperClassTemplate(createMapper, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(createMapper);
 
         generatorOptions.Variables.Remove(entity);
 
@@ -808,7 +835,478 @@ public class ModelGeneratorTests
         Assert.Contains("[Register<PersonReadModel>]", modelCode);
         Assert.Contains(": EntityReadModel<int>, IModel<PersonReadModel>", modelCode);
         Assert.Contains(": AbstractValidator<PersonCreateModel>", validatorCode);
-        Assert.Contains(": Profile<Person, int>", mapperCode);
+        Assert.Equal("PersonPersonCreateModelToPerson", createMapper.MapperClass);
+        Assert.Contains("[Register<IMapper<PersonCreateModel, Person>>]", mapperCode);
+    }
+
+    [Fact]
+    public void GenerateMappersSeparatesModelMappers()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Namespace = "Tracker.Core";
+        generatorOptions.Model.Shared.Namespace = "Tracker.Shared.Models";
+        generatorOptions.Model.Read.Generate = true;
+        generatorOptions.Model.Create.Generate = true;
+        generatorOptions.Model.Update.Generate = true;
+        generatorOptions.Model.Mapper.Generate = true;
+        generatorOptions.Model.Mapper.ModelNamespace = "Tracker.Shared.Mapping";
+        generatorOptions.Model.Mapper.InterfaceNamespace = "Tracker.Shared.Mapping";
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Name", true, "varchar(50)", 2)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+        var result = generator.Generate(generatorOptions, databaseModel);
+
+        var entity = Assert.Single(result.Entities);
+
+        var entityMappers = entity.Mappers.Where(m => m.MapperType == MapperType.Entity).ToList();
+        var modelMappers = entity.Mappers.Where(m => m.MapperType == MapperType.Model).ToList();
+
+        Assert.Equal(4, entityMappers.Count);
+        Assert.All(entityMappers, m => Assert.Equal("Tracker.Core.Domain.Mapping", m.MapperNamespace));
+        Assert.All(entityMappers, m => Assert.True(m.SourceClass == "TestTable" || m.DestinationClass == "TestTable"));
+
+        Assert.Equal(
+            [
+                "TestTableReadModelToTestTableUpdateModelMapper",
+                "TestTableReadModelToTestTableCreateModelMapper",
+                "TestTableUpdateModelToTestTableCreateModelMapper"
+            ],
+            modelMappers.Select(m => m.MapperClass));
+        Assert.All(modelMappers, m => Assert.Equal("Tracker.Shared.Mapping", m.MapperNamespace));
+
+        // model to model mappers must not reference the entity namespace, for clients such as Blazor WebAssembly
+        foreach (var mapper in modelMappers)
+        {
+            var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+            Assert.DoesNotContain("Tracker.Core", mapperCode);
+            Assert.Contains("using Tracker.Shared.Models;", mapperCode);
+        }
+
+        var readMapper = Assert.Single(entityMappers, m => m.DestinationClass == "TestTableReadModel");
+        var readMapperCode = new MapperClassTemplate(readMapper, generatorOptions).WriteCode();
+
+        // entities use the full name, the interface and model namespaces are imported
+        Assert.DoesNotContain("using Tracker.Core.Data.Entities;", readMapperCode);
+        Assert.Contains(": IMapper<Tracker.Core.Data.Entities.TestTable, TestTableReadModel>", readMapperCode);
+        Assert.Contains("using Tracker.Shared.Mapping;", readMapperCode);
+        Assert.Contains("using Tracker.Shared.Models;", readMapperCode);
+    }
+
+    [Fact]
+    public void MapperOptionsUseNamespaceWhenModelNamespaceNotSet()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Namespace = "Tracker.Core";
+        generatorOptions.Project.Directory = @"C:\Tracker.Core";
+
+        var mapperOptions = generatorOptions.Model.Mapper;
+
+        Assert.Equal("Tracker.Core.Domain.Mapping", mapperOptions.GetNamespace(MapperType.Model));
+        Assert.Equal(@"C:\Tracker.Core\Domain\Mapping", mapperOptions.GetDirectory(MapperType.Model));
+
+        mapperOptions.ModelNamespace = "Tracker.Shared.Mapping";
+        mapperOptions.ModelDirectory = @"{Project.Directory}\..\Tracker.Shared\Mapping";
+
+        Assert.Equal("Tracker.Core.Domain.Mapping", mapperOptions.GetNamespace(MapperType.Entity));
+        Assert.Equal("Tracker.Shared.Mapping", mapperOptions.GetNamespace(MapperType.Model));
+        Assert.Equal(@"C:\Tracker.Core\Domain\Mapping", mapperOptions.GetDirectory(MapperType.Entity));
+        Assert.Equal(@"C:\Tracker.Core\..\Tracker.Shared\Mapping", mapperOptions.GetDirectory(MapperType.Model));
+    }
+
+    [Fact]
+    public void GenerateMapperClass()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.FileScopedNamespace = true;
+        generatorOptions.Project.Nullable = true;
+
+        var mapper = CreateStatusMapper();
+
+        var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+        // entities use the full name so an entity named Task doesn't conflict with System.Threading.Tasks.Task
+        Assert.DoesNotContain("using Tracker.Data.Entities;", mapperCode);
+        Assert.Contains("using Tracker.Domain.Models;", mapperCode);
+        Assert.Contains("namespace Tracker.Domain.Mapping;", mapperCode);
+        Assert.Contains("internal sealed class StatusToStatusReadModelMapper", mapperCode);
+        Assert.DoesNotContain("partial", mapperCode);
+        Assert.Contains(": IMapper<Tracker.Data.Entities.Status, StatusReadModel>", mapperCode);
+        Assert.Contains("public StatusReadModel? Map(Tracker.Data.Entities.Status? source)", mapperCode);
+        Assert.Contains("public void Map(Tracker.Data.Entities.Status source, StatusReadModel destination)", mapperCode);
+        Assert.Contains("public IQueryable<StatusReadModel> ProjectTo(IQueryable<Tracker.Data.Entities.Status> source)", mapperCode);
+        Assert.Contains("private static readonly Expression<Func<Tracker.Data.Entities.Status, StatusReadModel>> Projection = src => new StatusReadModel", mapperCode);
+
+        // all using directives come before the namespace declaration
+        var namespaceIndex = mapperCode.IndexOf("namespace ", StringComparison.Ordinal);
+        Assert.True(mapperCode.LastIndexOf("using ", StringComparison.Ordinal) < namespaceIndex);
+        Assert.Contains("return source.Select(Projection);", mapperCode);
+
+        // only properties on both classes are mapped
+        Assert.Contains("destination.Name = source.Name;", mapperCode);
+        Assert.Contains("destination.@class = source.@class;", mapperCode);
+        Assert.DoesNotContain("\n        destination.Id = source.Id;", mapperCode);
+        Assert.Contains("// destination.PriorityName = source.Priority?.Name;", mapperCode);
+        Assert.Contains("// PriorityName = src.Priority.Name,", mapperCode);
+        Assert.Contains("Name = src.Name,", mapperCode);
+        Assert.DoesNotContain("\n        Id = src.Id,", mapperCode);
+
+        Assert.Contains("#region Generated Mappings", mapperCode);
+        Assert.Contains("#region Generated Projections", mapperCode);
+
+        Assert.DoesNotContain("Arbiter", mapperCode);
+        Assert.DoesNotContain("AutoMapper", mapperCode);
+        Assert.DoesNotContain("#nullable enable", mapperCode);
+    }
+
+    [Fact]
+    public void GenerateMapperClassImportsInterfaceNamespace()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Model.Mapper.InterfaceNamespace = "Tracker.Mapping";
+
+        var mapper = CreateStatusMapper();
+
+        var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+        Assert.Contains("using Tracker.Mapping;", mapperCode);
+        Assert.True(mapperCode.IndexOf("using Tracker.Mapping;", StringComparison.Ordinal) < mapperCode.IndexOf("namespace ", StringComparison.Ordinal));
+
+        // the interface namespace isn't imported when it's the mapper namespace
+        generatorOptions.Model.Mapper.InterfaceNamespace = mapper.MapperNamespace;
+        mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+        Assert.DoesNotContain($"using {mapper.MapperNamespace};", mapperCode);
+    }
+
+    [Fact]
+    public void GenerateMapperClassEnablesNullableWhenProjectDoesNot()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Nullable = false;
+
+        var mapperCode = new MapperClassTemplate(CreateStatusMapper(), generatorOptions).WriteCode();
+        var interfaceCode = new MapperInterfaceTemplate(generatorOptions).WriteCode();
+
+        Assert.Contains("#nullable enable", mapperCode);
+        Assert.Contains("#nullable enable", interfaceCode);
+    }
+
+    [Fact]
+    public void GenerateMapperClassUsesFullNamesWhenClassNamesMatch()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var mapper = new Mapper
+        {
+            Entity = new Entity { EntityClass = "Status" },
+            SourceNamespace = "Tracker.Data.Entities",
+            SourceClass = "Status",
+            DestinationNamespace = "Tracker.Domain.Models",
+            DestinationClass = "Status",
+            MapperNamespace = "Tracker.Domain.Mapping",
+            MapperClass = "StatusMapper"
+        };
+
+        var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+        Assert.Contains(": IMapper<global::Tracker.Data.Entities.Status, global::Tracker.Domain.Models.Status>", mapperCode);
+        Assert.Contains("var destination = new global::Tracker.Domain.Models.Status();", mapperCode);
+        Assert.DoesNotContain("using Tracker.Data.Entities;", mapperCode);
+    }
+
+    [Fact]
+    public void GenerateMapperClassRegenerationKeepsCustomMappings()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.FileScopedNamespace = true;
+
+        var mapper = CreateStatusMapper();
+        var originalCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode().ReplaceLineEndings("\n");
+
+        // custom mappings written outside the generated regions, below the example comments
+        var customCode = originalCode
+            .Replace(
+                "        // add custom mappings below, outside the generated region, so they are kept on regeneration\n",
+                "        // add custom mappings below, outside the generated region, so they are kept on regeneration\n        destination.Id = source.Id;\n")
+            .Replace(
+                "        // keep them in sync with Map, and use only expressions the database provider can translate\n",
+                "        // keep them in sync with Map, and use only expressions the database provider can translate\n        Id = src.Id,\n");
+
+        Assert.Contains("\n        destination.Id = source.Id;", customCode);
+        Assert.Contains("\n        Id = src.Id,", customCode);
+
+        // a column is added to the table
+        var property = new Property { PropertyName = "DisplayOrder", SystemType = typeof(int) };
+        mapper.SourceProperties.Add(property);
+        mapper.DestinationProperties.Add(property);
+
+        var outputCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode().ReplaceLineEndings("\n");
+        var mergedCode = new RegionReplace().MergeContent(customCode, outputCode);
+
+        Assert.Contains("destination.DisplayOrder = source.DisplayOrder;", mergedCode);
+        Assert.Contains("DisplayOrder = src.DisplayOrder,", mergedCode);
+        Assert.Contains("\n        destination.Id = source.Id;", mergedCode);
+        Assert.Contains("\n        Id = src.Id,", mergedCode);
+        Assert.Contains("// add custom mappings below", mergedCode);
+        Assert.Contains("// add custom projections below", mergedCode);
+    }
+
+    [Fact]
+    public void GenerateMapperInterface()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.FileScopedNamespace = true;
+        generatorOptions.Model.Mapper.InterfaceNamespace = "Tracker.Domain.Mapping";
+
+        var interfaceCode = new MapperInterfaceTemplate(generatorOptions).WriteCode();
+
+        Assert.Contains("namespace Tracker.Domain.Mapping;", interfaceCode);
+        Assert.Contains("public interface IMapper<in TSource, TDestination>", interfaceCode);
+        Assert.Contains("[return: NotNullIfNotNull(nameof(source))]", interfaceCode);
+        Assert.Contains("TDestination? Map(TSource? source);", interfaceCode);
+        Assert.Contains("void Map(TSource source, TDestination destination);", interfaceCode);
+        Assert.Contains("IQueryable<TDestination> ProjectTo(IQueryable<TSource> source);", interfaceCode);
+    }
+
+    [Fact]
+    public void GenerateMapperClassCustomizeCommentMatchesSource()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var entity = new Entity { EntityNamespace = "Tracker.Data.Entities", EntityClass = "Status" };
+
+        var createMapper = new Mapper
+        {
+            Entity = entity,
+            MapperType = MapperType.Entity,
+            SourceNamespace = "Tracker.Domain.Models",
+            SourceClass = "StatusCreateModel",
+            DestinationNamespace = "Tracker.Data.Entities",
+            DestinationClass = "Status",
+            MapperNamespace = "Tracker.Domain.Mapping",
+            MapperClass = "StatusCreateModelToStatusMapper"
+        };
+
+        var modelMapper = new Mapper
+        {
+            Entity = entity,
+            MapperType = MapperType.Model,
+            SourceNamespace = "Tracker.Domain.Models",
+            SourceClass = "StatusReadModel",
+            DestinationNamespace = "Tracker.Domain.Models",
+            DestinationClass = "StatusUpdateModel",
+            MapperNamespace = "Tracker.Domain.Mapping",
+            MapperClass = "StatusReadModelToStatusUpdateModelMapper"
+        };
+
+        // a model source has no navigation properties to denormalize from
+        foreach (var mapper in new[] { createMapper, modelMapper })
+        {
+            var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
+
+            Assert.Contains("// e.g. destination.Id = source.Id;", mapperCode);
+            Assert.Contains("// e.g. Id = src.Id,", mapperCode);
+            Assert.DoesNotContain("PriorityName", mapperCode);
+        }
+    }
+
+    [Theory]
+    [InlineData("EntityBase<Guid>", "System")]
+    [InlineData("IdentityDbContext<User, Role, Guid>", "System")]
+    [InlineData("[Serializable]", "System")]
+    [InlineData("List<string?>", "System.Collections.Generic")]
+    [InlineData("System.Guid", null)]
+    [InlineData("AbstractValidator<StatusModel>", null)]
+    [InlineData("[RegisterSingleton]", null)]
+    [InlineData(null, null)]
+    public void GetDefaultNamespaces(string? code, string? expected)
+    {
+        var namespaces = code.GetDefaultNamespaces().ToList();
+
+        if (expected == null)
+            Assert.Empty(namespaces);
+        else
+            Assert.Equal([expected], namespaces);
+    }
+
+    [Fact]
+    public void GenerateTemplatesOnlyImportUsedNamespaces()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Project.Namespace = "Tracker.Core";
+        generatorOptions.Data.Query.Generate = true;
+        generatorOptions.Model.Read.Generate = true;
+        generatorOptions.Model.Validator.Generate = true;
+        generatorOptions.Model.Mapper.Generate = true;
+        generatorOptions.Model.Mapper.InterfaceNamespace = "Tracker.Core.Domain";
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Name", true, "varchar(50)", 2)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var readModel = Assert.Single(entity.Models);
+        var readMapper = Assert.Single(entity.Mappers);
+
+        generatorOptions.Variables.Set(entity);
+
+        var contextCode = new DataContextTemplate(result, generatorOptions).WriteCode();
+        var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
+        var queryCode = new QueryExtensionTemplate(entity, generatorOptions).WriteCode();
+
+        generatorOptions.Variables.Set(readModel);
+        var validatorCode = new ValidatorClassTemplate(readModel, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(readModel);
+
+        generatorOptions.Variables.Set(readMapper);
+        var mapperCode = new MapperClassTemplate(readMapper, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(readMapper);
+
+        generatorOptions.Variables.Remove(entity);
+
+        Assert.DoesNotContain("using System;", contextCode);
+        Assert.DoesNotContain("using Microsoft.EntityFrameworkCore.Metadata;", contextCode);
+        Assert.Contains("using Microsoft.EntityFrameworkCore;", contextCode);
+
+        Assert.DoesNotContain("using System;", mappingCode);
+        Assert.DoesNotContain("using System.Collections.Generic;", mappingCode);
+        Assert.Contains("using Microsoft.EntityFrameworkCore.Metadata.Builders;", mappingCode);
+
+        Assert.DoesNotContain("using System.Collections.Generic;", queryCode);
+        Assert.DoesNotContain("using System.Threading.Tasks;", queryCode);
+        Assert.Contains("using System.Threading;", queryCode);
+
+        Assert.DoesNotContain("using System;", validatorCode);
+        Assert.Contains("using FluentValidation;", validatorCode);
+        Assert.Contains("using Tracker.Core.Domain.Models;", validatorCode);
+
+        // the interface is in a parent namespace of the mapper, so it's already in scope
+        Assert.DoesNotContain("using Tracker.Core.Domain;", mapperCode);
+        Assert.Contains("using Tracker.Core.Domain.Models;", mapperCode);
+    }
+
+    [Fact]
+    public void GenerateTemplatesImportNamespacesUsedByOptions()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Context.BaseClass = "IdentityDbContext<User, Role, Guid>";
+        generatorOptions.Model.Read.Generate = true;
+        generatorOptions.Model.Validator.Generate = true;
+        generatorOptions.Model.Validator.BaseClass = "EntityValidator<{Model.Name}, Guid>";
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var readModel = Assert.Single(entity.Models);
+
+        var contextCode = new DataContextTemplate(result, generatorOptions).WriteCode();
+
+        generatorOptions.Variables.Set(entity);
+        generatorOptions.Variables.Set(readModel);
+        var validatorCode = new ValidatorClassTemplate(readModel, generatorOptions).WriteCode();
+        generatorOptions.Variables.Remove(readModel);
+        generatorOptions.Variables.Remove(entity);
+
+        Assert.Contains("using System;", contextCode);
+        Assert.Contains("using System;", validatorCode);
+    }
+
+    [Fact]
+    public void GenerateEntityInitializesCollectionNavigationsWithList()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var status = new Entity { EntityNamespace = "Tracker.Data.Entities", EntityClass = "Status", TableName = "Status" };
+        var task = new Entity { EntityNamespace = "Tracker.Data.Entities", EntityClass = "Task", TableName = "Task" };
+
+        status.Relationships.Add(new Relationship
+        {
+            Entity = status,
+            PropertyName = "Tasks",
+            Cardinality = Cardinality.Many,
+            PrimaryEntity = task,
+            PrimaryPropertyName = "Status",
+            PrimaryCardinality = Cardinality.One
+        });
+
+        var entityCode = new EntityClassTemplate(status, generatorOptions).WriteCode();
+
+        // HashSet<T> would use the entity's own equality, EF Core requires reference equality for navigations
+        Assert.Contains("Tasks = new List<Task>();", entityCode);
+        Assert.Contains("public virtual ICollection<Task> Tasks { get; set; }", entityCode);
+        Assert.DoesNotContain("HashSet", entityCode);
+    }
+
+    [Fact]
+    public void GenerateTemplatesDoNotWritePartialClasses()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Query.Generate = true;
+        generatorOptions.Model.Read.Generate = true;
+        generatorOptions.Model.Validator.Generate = true;
+        generatorOptions.Model.Mapper.Generate = true;
+
+        var databaseModel = CreateDatabaseModel("TestDatabase",
+            table => ConfigureTable(table, "dbo", "TestTable",
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Name", true, "varchar(50)", 2)));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+        var result = generator.Generate(generatorOptions, databaseModel);
+        var entity = Assert.Single(result.Entities);
+        var readModel = Assert.Single(entity.Models);
+        var readMapper = Assert.Single(entity.Mappers);
+
+        generatorOptions.Variables.Set(entity);
+        generatorOptions.Variables.Set(readModel);
+        generatorOptions.Variables.Set(readMapper);
+
+        string[] code =
+        [
+            new DataContextTemplate(result, generatorOptions).WriteCode(),
+            new EntityClassTemplate(entity, generatorOptions).WriteCode(),
+            new MappingClassTemplate(entity, generatorOptions).WriteCode(),
+            new QueryExtensionTemplate(entity, generatorOptions).WriteCode(),
+            new ModelClassTemplate(readModel, generatorOptions).WriteCode(),
+            new ValidatorClassTemplate(readModel, generatorOptions).WriteCode(),
+            new MapperClassTemplate(readMapper, generatorOptions).WriteCode(),
+            new MapperInterfaceTemplate(generatorOptions).WriteCode()
+        ];
+
+        Assert.All(code, c => Assert.DoesNotContain("partial", c));
+    }
+
+    private static Mapper CreateStatusMapper()
+    {
+        var id = new Property { PropertyName = "Id", SystemType = typeof(int) };
+        var name = new Property { PropertyName = "Name", SystemType = typeof(string) };
+        var keyword = new Property { PropertyName = "class", SystemType = typeof(string) };
+
+        return new Mapper
+        {
+            Entity = new Entity { EntityNamespace = "Tracker.Data.Entities", EntityClass = "Status" },
+            MapperType = MapperType.Entity,
+            SourceNamespace = "Tracker.Data.Entities",
+            SourceClass = "Status",
+            SourceProperties = [id, name, keyword],
+            DestinationNamespace = "Tracker.Domain.Models",
+            DestinationClass = "StatusReadModel",
+            DestinationProperties = [name, keyword],
+            MapperNamespace = "Tracker.Domain.Mapping",
+            MapperClass = "StatusToStatusReadModelMapper"
+        };
     }
 
     [Fact]
@@ -1015,34 +1513,21 @@ public class ModelGeneratorTests
         var generatorOptions = new GeneratorOptions();
         generatorOptions.Model.Mapper.Document = true;
 
-        var entity = new Entity
+        var mapper = new Mapper
         {
-            EntityNamespace = "TestDatabase.Data.Entities",
-            EntityClass = "OrderItem",
+            Entity = new Entity { EntityClass = "OrderItem" },
+            SourceNamespace = "TestDatabase.Data.Entities",
+            SourceClass = "OrderItem",
+            DestinationNamespace = "TestDatabase.Domain.Models",
+            DestinationClass = "OrderItemReadModel",
             MapperNamespace = "TestDatabase.Domain.Mapping",
-            MapperClass = "OrderItemProfile",
-            TableSchema = "Sales&Archive",
-            TableName = "Order<Items>"
+            MapperClass = "OrderItemToOrderItemReadModelMapper"
         };
-        entity.Models.Add(new Model
-        {
-            Entity = entity,
-            ModelType = ModelType.Read,
-            ModelNamespace = "TestDatabase.Domain.Models",
-            ModelClass = "OrderItemReadModel"
-        });
-        entity.Models.Add(new Model
-        {
-            Entity = entity,
-            ModelType = ModelType.Update,
-            ModelNamespace = "TestDatabase.Domain.Models",
-            ModelClass = "OrderItemUpdateModel"
-        });
 
-        var mapperCode = new MapperClassTemplate(entity, generatorOptions).WriteCode();
+        var mapperCode = new MapperClassTemplate(mapper, generatorOptions).WriteCode();
 
-        Assert.Contains("/// Configures AutoMapper mappings for the <see cref=\"TestDatabase.Data.Entities.OrderItem\" /> entity mapped to the <c>Sales&amp;Archive.Order&lt;Items&gt;</c> table and its generated read and update models.", mapperCode);
-        Assert.Contains("/// Initializes a new instance of the <see cref=\"TestDatabase.Domain.Mapping.OrderItemProfile\"/> class and creates mappings for <see cref=\"TestDatabase.Data.Entities.OrderItem\" />.", mapperCode);
+        Assert.Contains("/// Maps <see cref=\"TestDatabase.Data.Entities.OrderItem\" /> instances to <see cref=\"TestDatabase.Domain.Models.OrderItemReadModel\" /> instances.", mapperCode);
+        Assert.Contains("/// <inheritdoc />", mapperCode);
     }
 
     [Fact]

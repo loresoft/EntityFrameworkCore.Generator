@@ -1,0 +1,91 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Linq.Expressions;
+
+using Tracker.Core.Domain.Models;
+
+namespace Tracker.Core.Domain.Mapping;
+
+/// <summary>
+/// Maps <see cref="Tracker.Core.Domain.Models.UserReadModel" /> instances to <see cref="Tracker.Core.Domain.Models.UserCreateModel" /> instances.
+/// </summary>
+[RegisterSingleton]
+internal sealed class UserReadModelToUserCreateModelMapper
+    : IMapper<UserReadModel, UserCreateModel>
+{
+    /// <summary>
+    /// The projection expression used by <see cref="ProjectTo"/>.
+    /// </summary>
+    private static readonly Expression<Func<UserReadModel, UserCreateModel>> Projection = src => new UserCreateModel
+    {
+        #region Generated Projections
+        Id = src.Id,
+        EmailAddress = src.EmailAddress,
+        IsEmailAddressConfirmed = src.IsEmailAddressConfirmed,
+        DisplayName = src.DisplayName,
+        AccessFailedCount = src.AccessFailedCount,
+        LockoutEnabled = src.LockoutEnabled,
+        LockoutEnd = src.LockoutEnd,
+        LastLogin = src.LastLogin,
+        IsDeleted = src.IsDeleted,
+        Created = src.Created,
+        CreatedBy = src.CreatedBy,
+        Updated = src.Updated,
+        UpdatedBy = src.UpdatedBy,
+        RowVersion = src.RowVersion,
+        #endregion
+
+        // add custom projections below, outside the generated region, so they are kept on regeneration
+        // keep them in sync with Map, and use only expressions the database provider can translate
+        // e.g. Id = src.Id,
+    };
+
+    /// <inheritdoc />
+    [return: NotNullIfNotNull(nameof(source))]
+    public UserCreateModel? Map(UserReadModel? source)
+    {
+        if (source is null)
+            return default;
+
+        var destination = new UserCreateModel();
+        Map(source, destination);
+
+        return destination;
+    }
+
+    /// <inheritdoc />
+    public void Map(UserReadModel source, UserCreateModel destination)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        #region Generated Mappings
+        destination.Id = source.Id;
+        destination.EmailAddress = source.EmailAddress;
+        destination.IsEmailAddressConfirmed = source.IsEmailAddressConfirmed;
+        destination.DisplayName = source.DisplayName;
+        destination.AccessFailedCount = source.AccessFailedCount;
+        destination.LockoutEnabled = source.LockoutEnabled;
+        destination.LockoutEnd = source.LockoutEnd;
+        destination.LastLogin = source.LastLogin;
+        destination.IsDeleted = source.IsDeleted;
+        destination.Created = source.Created;
+        destination.CreatedBy = source.CreatedBy;
+        destination.Updated = source.Updated;
+        destination.UpdatedBy = source.UpdatedBy;
+        destination.RowVersion = source.RowVersion;
+        #endregion
+
+        // add custom mappings below, outside the generated region, so they are kept on regeneration
+        // e.g. destination.Id = source.Id;
+    }
+
+    /// <inheritdoc />
+    public IQueryable<UserCreateModel> ProjectTo(IQueryable<UserReadModel> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return source.Select(Projection);
+    }
+}

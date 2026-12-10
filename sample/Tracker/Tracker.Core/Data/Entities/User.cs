@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>User</c> entity mapped to the <c>dbo.User</c> table.
 /// </summary>
 [Table("User", Schema = "dbo")]
-public partial class User : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class User
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="User"/> class and its collection navigation properties.
@@ -19,9 +18,9 @@ public partial class User : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
     public User()
     {
         #region Generated Constructor
-        AssignedTasks = new HashSet<Task>();
-        UserLogins = new HashSet<UserLogin>();
-        UserRoles = new HashSet<UserRole>();
+        AssignedTasks = new List<Task>();
+        UserLogins = new List<UserLogin>();
+        UserRoles = new List<UserRole>();
         #endregion
     }
 
@@ -180,7 +179,7 @@ public partial class User : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

@@ -68,7 +68,7 @@ public class EntityClassTemplate : CodeTemplateBase
             else
                 CodeBuilder.AppendLine($"[Table(\"{_entity.TableName}\")]");
         }
-        CodeBuilder.AppendLine($"public partial class {entityClass}");
+        CodeBuilder.AppendLine($"public class {entityClass}");
 
         var entityBaseClass = Options.Data.Entity.BaseClass;
         if (entityBaseClass.HasValue())
@@ -121,7 +121,7 @@ public class EntityClassTemplate : CodeTemplateBase
                     ? $"{primaryNamespace}.{primaryName}"
                     : primaryName;
 
-                CodeBuilder.AppendLine($"{propertyName} = new HashSet<{primaryFullName}>();");
+                CodeBuilder.AppendLine($"{propertyName} = new List<{primaryFullName}>();");
             }
             CodeBuilder.AppendLine("#endregion");
         }

@@ -8,4 +8,6 @@ public static class VariableConstants
     public const string EntityPlural = "Entity.Plural";
     public const string EntityKeyType = "Entity.KeyType";
     public const string ModelName = "Model.Name";
+    public const string MapperSource = "Mapper.Source";
+    public const string MapperDestination = "Mapper.Destination";
 }

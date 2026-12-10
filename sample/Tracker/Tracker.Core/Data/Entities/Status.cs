@@ -3,15 +3,14 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-using Tracker.Core.Definitions;
-
 namespace Tracker.Core.Data.Entities;
 
 /// <summary>
 /// Represents the <c>Status</c> entity mapped to the <c>dbo.Status</c> table.
 /// </summary>
 [Table("Status", Schema = "dbo")]
-public partial class Status : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+public partial class Status
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Status"/> class and its collection navigation properties.
@@ -19,7 +18,7 @@ public partial class Status : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdate
     public Status()
     {
         #region Generated Constructor
-        Tasks = new HashSet<Task>();
+        Tasks = new List<Task>();
         #endregion
     }
 
@@ -115,7 +114,7 @@ public partial class Status : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdate
     [ConcurrencyCheck]
     [Column("RowVersion", TypeName = "rowversion")]
     [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
-    public byte[] RowVersion { get; set; } = null!;
+    public long RowVersion { get; set; }
 
     #endregion
 

@@ -20,6 +20,7 @@ public class Entity : ModelBase, IOptionVariable
         Relationships = [];
         Methods = [];
         Models = [];
+        Mappers = [];
     }
 
     /// <summary>
@@ -82,20 +83,12 @@ public class Entity : ModelBase, IOptionVariable
 
 
     /// <summary>
-    /// Gets or sets the mapper class.
+    /// Gets or sets the object mappers between this entity and its models.
     /// </summary>
     /// <value>
-    /// The mapper class.
+    /// The object mappers between this entity and its models.
     /// </value>
-    public string MapperClass { get; set; } = null!;
-
-    /// <summary>
-    /// Gets or sets the mapper namespace.
-    /// </summary>
-    /// <value>
-    /// The mapper namespace.
-    /// </value>
-    public string MapperNamespace { get; set; } = null!;
+    public List<Mapper> Mappers { get; set; }
 
 
     /// <summary>

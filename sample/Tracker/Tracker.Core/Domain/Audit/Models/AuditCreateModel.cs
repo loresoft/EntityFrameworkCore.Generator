@@ -6,10 +6,18 @@ namespace Tracker.Core.Domain.Models;
 /// <summary>
 /// Represents a create model for the <c>Audit</c> entity mapped to the <c>Audit</c> table.
 /// </summary>
-public partial class AuditCreateModel
-    : EntityCreateModel<Guid>
+public class AuditCreateModel
+    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
 {
     #region Generated Properties
+    /// <summary>
+    /// Gets or sets the <c>Id</c> value mapped from the <c>Id</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>Id</c> model value.
+    /// </value>
+    public Guid Id { get; set; }
+
     /// <summary>
     /// Gets or sets the <c>Date</c> value mapped from the <c>Date</c> column.
     /// </summary>
@@ -49,6 +57,46 @@ public partial class AuditCreateModel
     /// The <c>Username</c> model value.
     /// </value>
     public string Username { get; set; } = null!;
+
+    /// <summary>
+    /// Gets or sets the <c>Created</c> value mapped from the <c>Created</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>Created</c> model value.
+    /// </value>
+    public DateTimeOffset Created { get; set; }
+
+    /// <summary>
+    /// Gets or sets the <c>CreatedBy</c> value mapped from the <c>CreatedBy</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>CreatedBy</c> model value.
+    /// </value>
+    public string? CreatedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the <c>Updated</c> value mapped from the <c>Updated</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>Updated</c> model value.
+    /// </value>
+    public DateTimeOffset Updated { get; set; }
+
+    /// <summary>
+    /// Gets or sets the <c>UpdatedBy</c> value mapped from the <c>UpdatedBy</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>UpdatedBy</c> model value.
+    /// </value>
+    public string? UpdatedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the <c>RowVersion</c> value mapped from the <c>RowVersion</c> column.
+    /// </summary>
+    /// <value>
+    /// The <c>RowVersion</c> model value.
+    /// </value>
+    public long RowVersion { get; set; }
 
     #endregion
 
