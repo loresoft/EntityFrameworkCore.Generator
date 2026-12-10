@@ -59,8 +59,8 @@ public class CodeGeneratorTests : DatabaseTestBase
         Assert.NotNull(entityDirectory);
         Assert.NotNull(mappingDirectory);
 
-        var citiesSpatialEntityFile = Path.Combine(entityDirectory, spatialTableName + ".cs");
-        var citiesSpatialMappingFile = Path.Combine(mappingDirectory, spatialTableName + "Map.cs");
+        var citiesSpatialEntityFile = Path.Combine(entityDirectory, spatialTableName + ".cs").NormalizePath();
+        var citiesSpatialMappingFile = Path.Combine(mappingDirectory, spatialTableName + "Map.cs").NormalizePath();
 
         var citiesSpatialEntityContent = File.ReadAllText(citiesSpatialEntityFile);
         var citiesSpatialMappingContent = File.ReadAllText(citiesSpatialMappingFile);
