@@ -543,13 +543,13 @@ public class MappingClassTemplate : CodeTemplateBase
         CodeBuilder.DecrementIndent();
         CodeBuilder.AppendLine("temporalBuilder");
         CodeBuilder.IncrementIndent();
-        CodeBuilder.AppendLine($".HasPeriodStart(\"{_entity.TemporalStartProperty}\")");
+        CodeBuilder.AppendLine($".HasPeriodStart(t => t.{_entity.TemporalStartProperty.ToSafeName()})");
         CodeBuilder.AppendLine($".HasColumnName(\"{_entity.TemporalStartColumn}\");");
 
         CodeBuilder.DecrementIndent();
         CodeBuilder.AppendLine("temporalBuilder");
         CodeBuilder.IncrementIndent();
-        CodeBuilder.AppendLine($".HasPeriodEnd(\"{_entity.TemporalEndProperty}\")");
+        CodeBuilder.AppendLine($".HasPeriodEnd(t => t.{_entity.TemporalEndProperty.ToSafeName()})");
         CodeBuilder.AppendLine($".HasColumnName(\"{_entity.TemporalEndColumn}\");");
 
         CodeBuilder.DecrementIndent();

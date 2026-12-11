@@ -121,7 +121,7 @@ Text written at the top of the file, such as a comment or `#pragma` directive.  
 
 ### temporal
 
-If temporal table mapping is enabled.  When `true`, SQL Server system-versioned temporal tables are mapped with `IsTemporal`.  Default: `true`
+If temporal table mapping is enabled.  When `true`, SQL Server system-versioned temporal tables are mapped with `IsTemporal`, and the period columns are mapped to regular entity properties using `HasPeriodStart`/`HasPeriodEnd` (requires EF Core 11 or later).  When `false`, the period columns are generated as computed properties only.  Default: `true`
 
 ### rowVersion
 

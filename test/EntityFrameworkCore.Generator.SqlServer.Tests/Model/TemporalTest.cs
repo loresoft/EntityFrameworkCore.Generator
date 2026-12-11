@@ -32,6 +32,19 @@ public class TemporalTest : ModelTestBase
 
         Assert.Equal("ValidFrom", entity.TemporalStartProperty);
         Assert.Equal("ValidTo", entity.TemporalEndProperty);
+
+        // period columns map to a single CLR property each, not duplicated
+        Assert.Single(entity.Properties, p => p.ColumnName == "ValidFrom");
+        Assert.Single(entity.Properties, p => p.ColumnName == "ValidTo");
+        Assert.DoesNotContain(entity.Properties, p => p.PropertyName is "ValidFrom1" or "ValidTo1");
+
+        var validFrom = GetProperty(entity, "ValidFrom");
+        Assert.True(validFrom.IsComputed);
+        Assert.Equal(typeof(DateTime), validFrom.SystemType);
+
+        var validTo = GetProperty(entity, "ValidTo");
+        Assert.True(validTo.IsComputed);
+        Assert.Equal(typeof(DateTime), validTo.SystemType);
     }
 
     [Fact]

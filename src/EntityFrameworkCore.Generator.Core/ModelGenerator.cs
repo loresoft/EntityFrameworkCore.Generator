@@ -170,21 +170,10 @@ public partial class ModelGenerator
             entity.TemporalTableName = tableSchema.Options.HistoryTable?.Name;
             entity.TemporalTableSchema = tableSchema.Options.HistoryTable?.Schema;
 
-            var periodStartColumnName = tableSchema.Options.PeriodStartColumnName;
-            var periodEndColumnName = tableSchema.Options.PeriodEndColumnName;
+            entity.TemporalStartColumn = tableSchema.Options.PeriodStartColumnName;
+            entity.TemporalEndColumn = tableSchema.Options.PeriodEndColumnName;
 
-            entity.TemporalStartColumn = periodStartColumnName;
-            entity.TemporalEndColumn = periodEndColumnName;
-
-            var temporalStartProperty = ToPropertyName(entity.EntityClass, periodStartColumnName!);
-            temporalStartProperty = _namer.UniqueName(entity.EntityClass, temporalStartProperty);
-
-            entity.TemporalStartProperty = temporalStartProperty;
-
-            var temporalEndProperty = ToPropertyName(entity.EntityClass, periodEndColumnName!);
-            temporalEndProperty = _namer.UniqueName(entity.EntityClass, temporalEndProperty);
-
-            entity.TemporalEndProperty = temporalEndProperty;
+            // period property names are resolved from the generated column properties in CreateProperties
         }
 
         return entity;
@@ -285,50 +274,51 @@ public partial class ModelGenerator
         if (table is null)
             return;
 
-        bool? isTemporal =   table.Options.IsTemporalTable;
-        if (isTemporal != true || _options.Data.Mapping.Temporal)
+        if (table.Options.IsTemporalTable != true)
             return;
 
-        // add temporal period columns
+        // period columns are mapped to regular CLR properties (supported by EF Core 11+)
         var temporalStartColumn = table.Options.PeriodStartColumnName;
         var temporalEndColumn = table.Options.PeriodEndColumnName;
 
         if (temporalStartColumn.IsNullOrEmpty() || temporalEndColumn.IsNullOrEmpty())
             return;
 
-        var temporalStart = entity.Properties.ByColumn(temporalStartColumn);
+        var temporalStart = CreatePeriodProperty(entity, temporalStartColumn);
+        var temporalEnd = CreatePeriodProperty(entity, temporalEndColumn);
 
-        if (temporalStart == null)
+        if (entity.TemporalTableName.IsNullOrEmpty())
+            return;
+
+        entity.TemporalStartProperty = temporalStart.PropertyName;
+        entity.TemporalEndProperty = temporalEnd.PropertyName;
+    }
+
+    private Property CreatePeriodProperty(Entity entity, string columnName)
+    {
+        var property = entity.Properties.ByColumn(columnName);
+
+        if (property == null)
         {
-            temporalStart = new Property { Entity = entity, ColumnName = temporalStartColumn };
-            entity.Properties.Add(temporalStart);
+            property = new Property
+            {
+                Entity = entity,
+                ColumnName = columnName,
+                PropertyName = _namer.UniqueName(entity.EntityClass, ToPropertyName(entity.EntityClass, columnName))
+            };
+            entity.Properties.Add(property);
         }
 
-        temporalStart.PropertyName = ToPropertyName(entity.EntityClass, temporalStartColumn);
-        temporalStart.IsComputed = true;
-        temporalStart.NativeType = "datetime2";
-        temporalStart.DataType = DbType.DateTime2;
-        temporalStart.SystemType = typeof(DateTime);
-        temporalStart.SystemTypeName = typeof(DateTime).ToType();
+        property.IsComputed = true;
+        property.IsNullable = false;
+        property.NativeType = "datetime2";
+        property.DataType = DbType.DateTime2;
+        property.SystemType = typeof(DateTime);
+        property.SystemTypeName = typeof(DateTime).ToType();
 
-        temporalStart.IsProcessed = true;
+        property.IsProcessed = true;
 
-        var temporalEnd = entity.Properties.ByColumn(temporalEndColumn);
-
-        if (temporalEnd == null)
-        {
-            temporalEnd = new Property { Entity = entity, ColumnName = temporalEndColumn };
-            entity.Properties.Add(temporalEnd);
-        }
-
-        temporalEnd.PropertyName = ToPropertyName(entity.EntityClass, temporalEndColumn);
-        temporalEnd.IsComputed = true;
-        temporalEnd.NativeType = "datetime2";
-        temporalEnd.DataType = DbType.DateTime2;
-        temporalEnd.SystemType = typeof(DateTime);
-        temporalEnd.SystemTypeName = typeof(DateTime).ToType();
-
-        temporalEnd.IsProcessed = true;
+        return property;
     }
 
 
