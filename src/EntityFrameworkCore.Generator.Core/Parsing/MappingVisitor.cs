@@ -1,5 +1,6 @@
 using EntityFrameworkCore.Generator.Metadata.Parsing;
 
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -7,6 +8,8 @@ namespace EntityFrameworkCore.Generator.Parsing;
 
 public class MappingVisitor : CSharpSyntaxWalker
 {
+    private readonly Dictionary<string, string> _constants = new(StringComparer.Ordinal);
+
     private ParsedProperty? _currentProperty;
     private ParsedRelationship? _currentRelationship;
 
@@ -24,6 +27,7 @@ public class MappingVisitor : CSharpSyntaxWalker
     public override void VisitClassDeclaration(ClassDeclarationSyntax node)
     {
         ParseClassNames(node);
+        ParseConstants(node);
         base.VisitClassDeclaration(node);
     }
 
@@ -52,6 +56,8 @@ public class MappingVisitor : CSharpSyntaxWalker
                 ParseColumnName(node);
                 break;
             case "Property":
+            case "HasPeriodStart":
+            case "HasPeriodEnd":
                 ParseProperty(node);
                 break;
             case "ToTable":
@@ -240,12 +246,9 @@ public class MappingVisitor : CSharpSyntaxWalker
         if (node == null || ParsedEntity == null)
             return;
 
-        var columnName = node
-            .ArgumentList
-            .DescendantNodes()
-            .OfType<LiteralExpressionSyntax>()
-            .Select(t => t.Token.ValueText)
-            .FirstOrDefault();
+        var columnName = node.ArgumentList.Arguments.Count > 0
+            ? ResolveString(node.ArgumentList.Arguments[0].Expression)
+            : null;
 
         if (string.IsNullOrEmpty(columnName))
             return;
@@ -258,21 +261,73 @@ public class MappingVisitor : CSharpSyntaxWalker
         if (node == null || ParsedEntity == null)
             return;
 
+        // only direct arguments; nested builder lambdas (e.g. IsTemporal with UseHistoryTable) are not the table name
         var arguments = node
             .ArgumentList
-            .DescendantNodes()
-            .OfType<LiteralExpressionSyntax>()
-            .Select(t => t.Token.ValueText)
+            .Arguments
+            .Select(a => ResolveString(a.Expression))
             .ToList();
 
-        if (arguments.Count == 0)
+        if (arguments.Count == 0 || arguments[0] is not { Length: > 0 } tableName)
             return;
 
-        if (arguments.Count >= 1)
-            ParsedEntity.TableName = arguments[0];
+        ParsedEntity.TableName = tableName;
 
-        if (arguments.Count >= 2)
+        if (arguments.Count >= 2 && !string.IsNullOrEmpty(arguments[1]))
             ParsedEntity.TableSchema = arguments[1];
+    }
+
+    private void ParseConstants(ClassDeclarationSyntax node)
+    {
+        // collect string constants from nested types, e.g. Table.Name and Columns.Id in the Generated Constants region
+        foreach (var nestedType in node.Members.OfType<TypeDeclarationSyntax>())
+        {
+            var typeName = nestedType.Identifier.ValueText;
+
+            var fields = nestedType.Members
+                .OfType<FieldDeclarationSyntax>()
+                .Where(f => f.Modifiers.Any(SyntaxKind.ConstKeyword));
+
+            foreach (var field in fields)
+            {
+                foreach (var variable in field.Declaration.Variables)
+                {
+                    if (variable.Initializer?.Value is LiteralExpressionSyntax literal
+                        && literal.IsKind(SyntaxKind.StringLiteralExpression))
+                    {
+                        _constants[$"{typeName}.{variable.Identifier.ValueText}"] = literal.Token.ValueText;
+                    }
+                }
+            }
+        }
+    }
+
+    private string? ResolveString(ExpressionSyntax expression)
+    {
+        switch (expression)
+        {
+            case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression):
+                return literal.Token.ValueText;
+
+            case MemberAccessExpressionSyntax memberAccess:
+                // supports Columns.Id as well as qualified TaskMap.Columns.Id
+                var typeName = memberAccess.Expression switch
+                {
+                    MemberAccessExpressionSyntax parent => parent.Name.Identifier.ValueText,
+                    SimpleNameSyntax simpleName => simpleName.Identifier.ValueText,
+                    _ => null
+                };
+
+                if (typeName == null)
+                    return null;
+
+                return _constants.TryGetValue($"{typeName}.{memberAccess.Name.Identifier.ValueText}", out var value)
+                    ? value
+                    : null;
+
+            default:
+                return null;
+        }
     }
 
     private void ParseClassNames(ClassDeclarationSyntax node)

@@ -35,8 +35,8 @@ internal sealed class TaskUpdateModelToTaskMapper
         Updated = src.Updated,
         UpdatedBy = src.UpdatedBy,
         RowVersion = src.RowVersion,
-        PeriodStart1 = src.PeriodStart1,
-        PeriodEnd1 = src.PeriodEnd1,
+        PeriodStart = src.PeriodStart,
+        PeriodEnd = src.PeriodEnd,
         #endregion
 
         // add custom projections below, outside the generated region, so they are kept on regeneration
@@ -79,8 +79,8 @@ internal sealed class TaskUpdateModelToTaskMapper
         destination.Updated = source.Updated;
         destination.UpdatedBy = source.UpdatedBy;
         destination.RowVersion = source.RowVersion;
-        destination.PeriodStart1 = source.PeriodStart1;
-        destination.PeriodEnd1 = source.PeriodEnd1;
+        destination.PeriodStart = source.PeriodStart;
+        destination.PeriodEnd = source.PeriodEnd;
         #endregion
 
         // add custom mappings below, outside the generated region, so they are kept on regeneration

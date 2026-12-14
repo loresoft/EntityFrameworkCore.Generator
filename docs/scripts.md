@@ -237,11 +237,11 @@ Flag indicating whether to merge the generated regions into an existing file.  D
 
 How an existing output file is handled depends on `overwrite` and `merge`
 
-| overwrite | merge | Existing file |
-| --------- | ----- | ------------- |
-| `false` | `false` | Skipped, the file is only created once |
-| `false` | `true` | Only the `#region` blocks output by the script are replaced, see [Regeneration](regeneration.md) |
-| `true` | any | Replaced with the script output |
+| overwrite | merge   | Existing file                                                                                    |
+| --------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `false`   | `false` | Skipped, the file is only created once                                                           |
+| `false`   | `true`  | Only the `#region` blocks output by the script are replaced, see [Regeneration](regeneration.md) |
+| `true`    | any     | Replaced with the script output                                                                  |
 
 ### parameters
 

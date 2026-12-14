@@ -70,12 +70,12 @@ public class CodeGeneratorTests : DatabaseTestBase
 
         Assert.Contains("builder.Property(t => t.GeometryField)" + System.Environment.NewLine +
 "                .IsRequired()" + System.Environment.NewLine +
-"                .HasColumnName(\"GeometryField\")" + System.Environment.NewLine +
+"                .HasColumnName(Columns.GeometryField)" + System.Environment.NewLine +
 "                .HasColumnType(\"geometry\");", citiesSpatialMappingContent);
 
         Assert.Contains("builder.Property(t => t.GeographyField)" + System.Environment.NewLine +
 "                .IsRequired()" + System.Environment.NewLine +
-"                .HasColumnName(\"GeographyField\")" + System.Environment.NewLine +
+"                .HasColumnName(Columns.GeographyField)" + System.Environment.NewLine +
 "                .HasColumnType(\"geography\");", citiesSpatialMappingContent);
 
     }

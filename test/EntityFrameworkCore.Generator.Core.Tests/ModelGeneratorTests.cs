@@ -629,7 +629,7 @@ public class ModelGeneratorTests
 
         var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
         Assert.Contains(
-            "builder.PrimitiveCollection(t => t.Tags) .IsRequired() .HasColumnName(\"Tags\") .HasColumnType(\"json\");",
+            "builder.PrimitiveCollection(t => t.Tags) .IsRequired() .HasColumnName(Columns.Tags) .HasColumnType(\"json\");",
             NormalizeWhitespace(mappingCode));
         Assert.Contains("builder.Property(t => t.Id)", mappingCode);
 
@@ -669,10 +669,10 @@ public class ModelGeneratorTests
 
         var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
         Assert.Contains(
-            "builder.ComplexProperty(t => t.Address, b => b .IsRequired() .ToJson(\"Address\") .HasColumnType(\"json\"));",
+            "builder.ComplexProperty(t => t.Address, b => b .IsRequired() .ToJson(Columns.Address) .HasColumnType(\"json\"));",
             mappingCode);
         Assert.Contains(
-            "builder.ComplexCollection(t => t.Lines, b => b .ToJson(\"Lines\") .HasColumnType(\"json\"));",
+            "builder.ComplexCollection(t => t.Lines, b => b .ToJson(Columns.Lines) .HasColumnType(\"json\"));",
             mappingCode);
         Assert.DoesNotContain("builder.Property(t => t.Address)", mappingCode);
         Assert.DoesNotContain("builder.Property(t => t.Lines)", mappingCode);
@@ -1565,6 +1565,163 @@ public class ModelGeneratorTests
         Assert.Contains("/// The database table name for <see cref=\"TestDatabase.Data.Entities.OrderItem\" />.", mappingCode);
         Assert.Contains("/// Contains column name constants for <see cref=\"TestDatabase.Data.Entities.OrderItem\" /> properties.", mappingCode);
         Assert.Contains("/// The <c>User &amp; Owner Id</c> column name for <see cref=\"TestDatabase.Data.Entities.OrderItem.UserId\" />.", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingUsesGeneratedConstants()
+    {
+        var generatorOptions = new GeneratorOptions();
+        var entity = CreateTemporalEntity();
+
+        var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
+
+        Assert.Contains("builder.ToTable(Table.Name, Table.Schema);", mappingCode);
+        Assert.Contains("builder.Property(t => t.Id) .IsRequired() .HasColumnName(Columns.Id) .HasColumnType(\"int\");", mappingCode);
+        Assert.Contains("public const string Schema = \"dbo\";", mappingCode);
+        Assert.Contains("public const string Name = \"Task\";", mappingCode);
+        Assert.Contains("public const string Id = \"Id\";", mappingCode);
+        Assert.DoesNotContain("HasColumnName(\"", mappingCode);
+        Assert.DoesNotContain("ToTable(\"", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingTemporalUsesHistoryConstants()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Data.Mapping.Document = true;
+
+        var entity = CreateTemporalEntity();
+
+        var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
+
+        Assert.Contains("temporalBuilder .UseHistoryTable(Table.HistoryTable, Table.HistorySchema);", mappingCode);
+        Assert.Contains("temporalBuilder .HasPeriodStart(t => t.ValidFrom) .HasColumnName(Columns.ValidFrom);", mappingCode);
+        Assert.Contains("temporalBuilder .HasPeriodEnd(t => t.ValidTo) .HasColumnName(Columns.ValidTo);", mappingCode);
+        Assert.Contains("public const string HistorySchema = \"History\";", mappingCode);
+        Assert.Contains("public const string HistoryTable = \"TaskHistory\";", mappingCode);
+        Assert.Contains("/// The temporal history table schema name for <see cref=\"TestDatabase.Data.Entities.Task\" />.", mappingCode);
+        Assert.Contains("/// The temporal history table name for <see cref=\"TestDatabase.Data.Entities.Task\" />.", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingTemporalWithoutHistorySchema()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var entity = CreateTemporalEntity();
+        entity.TemporalTableSchema = null;
+
+        var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
+
+        Assert.Contains("temporalBuilder .UseHistoryTable(Table.HistoryTable);", mappingCode);
+        Assert.Contains("public const string HistoryTable = \"TaskHistory\";", mappingCode);
+        Assert.DoesNotContain("HistorySchema", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingNonTemporalOmitsHistoryConstants()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var entity = CreateTemporalEntity();
+        entity.TemporalTableName = null;
+
+        var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
+
+        Assert.DoesNotContain("IsTemporal", mappingCode);
+        Assert.DoesNotContain("HistoryTable", mappingCode);
+        Assert.DoesNotContain("HistorySchema", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingTemporalResolvesRenamedPeriodProperties()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var entity = CreateTemporalEntity();
+
+        // simulate a property rename synchronized from existing source
+        entity.Properties.ByColumn("ValidFrom")!.PropertyName = "PeriodStart";
+        entity.Properties.ByColumn("ValidTo")!.PropertyName = "PeriodEnd";
+
+        var mappingCode = NormalizeWhitespace(new MappingClassTemplate(entity, generatorOptions).WriteCode());
+
+        Assert.Contains("temporalBuilder .HasPeriodStart(t => t.PeriodStart) .HasColumnName(Columns.PeriodStart);", mappingCode);
+        Assert.Contains("temporalBuilder .HasPeriodEnd(t => t.PeriodEnd) .HasColumnName(Columns.PeriodEnd);", mappingCode);
+        Assert.Contains("public const string PeriodStart = \"ValidFrom\";", mappingCode);
+        Assert.Contains("public const string PeriodEnd = \"ValidTo\";", mappingCode);
+    }
+
+    [Fact]
+    public void GenerateMappingRoundTripsThroughMappingParser()
+    {
+        var generatorOptions = new GeneratorOptions();
+
+        var entity = CreateTemporalEntity();
+        entity.Properties.ByColumn("ValidFrom")!.PropertyName = "PeriodStart";
+
+        var mappingCode = new MappingClassTemplate(entity, generatorOptions).WriteCode();
+
+        var parser = new MappingParser(NullLoggerFactory.Instance);
+        var parsed = parser.ParseCode(mappingCode);
+
+        Assert.NotNull(parsed);
+        Assert.Equal("TaskMap", parsed.MappingClass);
+        Assert.Equal("Task", parsed.EntityClass);
+        Assert.Equal("Task", parsed.TableName);
+        Assert.Equal("dbo", parsed.TableSchema);
+
+        Assert.Contains(parsed.Properties, p => p.ColumnName == "Id" && p.PropertyName == "Id");
+        Assert.Contains(parsed.Properties, p => p.ColumnName == "ValidFrom" && p.PropertyName == "PeriodStart");
+        Assert.Contains(parsed.Properties, p => p.ColumnName == "ValidTo" && p.PropertyName == "ValidTo");
+    }
+
+    private static Entity CreateTemporalEntity()
+    {
+        var entity = new Entity
+        {
+            EntityNamespace = "TestDatabase.Data.Entities",
+            EntityClass = "Task",
+            MappingNamespace = "TestDatabase.Data.Mapping",
+            MappingClass = "TaskMap",
+            TableSchema = "dbo",
+            TableName = "Task",
+            TemporalTableSchema = "History",
+            TemporalTableName = "TaskHistory",
+            TemporalStartColumn = "ValidFrom",
+            TemporalStartProperty = "ValidFrom",
+            TemporalEndColumn = "ValidTo",
+            TemporalEndProperty = "ValidTo"
+        };
+
+        entity.Properties.Add(new Property
+        {
+            Entity = entity,
+            PropertyName = "Id",
+            ColumnName = "Id",
+            NativeType = "int",
+            SystemType = typeof(int),
+            SystemTypeName = "int",
+            IsNullable = false,
+            IsPrimaryKey = true
+        });
+
+        foreach (var column in new[] { "ValidFrom", "ValidTo" })
+        {
+            entity.Properties.Add(new Property
+            {
+                Entity = entity,
+                PropertyName = column,
+                ColumnName = column,
+                NativeType = "datetime2",
+                SystemType = typeof(DateTime),
+                SystemTypeName = "DateTime",
+                IsNullable = false,
+                IsComputed = true
+            });
+        }
+
+        return entity;
     }
 
     [Fact]

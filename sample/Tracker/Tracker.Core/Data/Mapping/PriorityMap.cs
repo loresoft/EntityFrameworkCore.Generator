@@ -17,7 +17,7 @@ public partial class PriorityMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("Priority", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         // key
         builder.HasKey(t => t.Id);
@@ -25,52 +25,52 @@ public partial class PriorityMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.Name)
             .IsRequired()
-            .HasColumnName("Name")
+            .HasColumnName(Columns.Name)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Description)
-            .HasColumnName("Description")
+            .HasColumnName(Columns.Description)
             .HasColumnType("nvarchar(255)")
             .HasMaxLength(255);
 
         builder.Property(t => t.DisplayOrder)
             .IsRequired()
-            .HasColumnName("DisplayOrder")
+            .HasColumnName(Columns.DisplayOrder)
             .HasColumnType("int")
             .HasDefaultValue(0);
 
         builder.Property(t => t.IsActive)
             .IsRequired()
-            .HasColumnName("IsActive")
+            .HasColumnName(Columns.IsActive)
             .HasColumnType("bit")
             .HasDefaultValue(true);
 
         builder.Property(t => t.Created)
             .IsRequired()
-            .HasColumnName("Created")
+            .HasColumnName(Columns.Created)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
+            .HasColumnName(Columns.CreatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Updated)
             .IsRequired()
-            .HasColumnName("Updated")
+            .HasColumnName(Columns.Updated)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
+            .HasColumnName(Columns.UpdatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
@@ -79,7 +79,7 @@ public partial class PriorityMap
             .HasConversion<byte[]>()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 

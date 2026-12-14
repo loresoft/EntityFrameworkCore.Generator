@@ -14,7 +14,22 @@ public class TaskMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("Task", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
+
+        builder
+            .ToTable(tableBuilder => tableBuilder
+                .IsTemporal(temporalBuilder =>
+                {
+                    temporalBuilder
+                        .UseHistoryTable(Table.HistoryTable, Table.HistorySchema);
+                    temporalBuilder
+                        .HasPeriodStart(t => t.PeriodStart)
+                        .HasColumnName(Columns.PeriodStart);
+                    temporalBuilder
+                        .HasPeriodEnd(t => t.PeriodEnd)
+                        .HasColumnName(Columns.PeriodEnd);
+                })
+            );
 
         // key
         builder.HasKey(t => t.Id);
@@ -22,35 +37,47 @@ public class TaskMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.StatusId)
             .IsRequired()
-            .HasColumnName("StatusId")
+            .HasColumnName(Columns.StatusId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.Title)
             .IsRequired()
-            .HasColumnName("Title")
+            .HasColumnName(Columns.Title)
             .HasColumnType("nvarchar(255)")
             .HasMaxLength(255);
 
         builder.Property(t => t.Description)
-            .HasColumnName("Description")
+            .HasColumnName(Columns.Description)
             .HasColumnType("nvarchar(max)");
 
         builder.Property(t => t.AssignedId)
-            .HasColumnName("AssignedId")
+            .HasColumnName(Columns.AssignedId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.RowVersion)
             .IsRequired()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
+            .ValueGeneratedOnAddOrUpdate();
+
+        builder.Property(t => t.PeriodStart)
+            .IsRequired()
+            .HasColumnName(Columns.PeriodStart)
+            .HasColumnType("datetime2")
+            .ValueGeneratedOnAddOrUpdate();
+
+        builder.Property(t => t.PeriodEnd)
+            .IsRequired()
+            .HasColumnName(Columns.PeriodEnd)
+            .HasColumnType("datetime2")
             .ValueGeneratedOnAddOrUpdate();
 
         // relationships
@@ -72,6 +99,8 @@ public class TaskMap
     {
         public const string Schema = "dbo";
         public const string Name = "Task";
+        public const string HistorySchema = "History";
+        public const string HistoryTable = "TaskHistory";
     }
 
     public readonly struct Columns
@@ -82,12 +111,14 @@ public class TaskMap
         public const string Description = "Description";
         public const string AssignedId = "AssignedId";
         public const string RowVersion = "RowVersion";
+        public const string PeriodStart = "PeriodStart";
+        public const string PeriodEnd = "PeriodEnd";
     }
     #endregion
 }
 ```
 
-The `Table` and `Columns` constants can be used in raw SQL or anywhere you need the database names, for example `TaskMap.Table.Name` or `TaskMap.Columns.Title`.
+The generated configuration references the `Table` and `Columns` constants instead of repeating the database names.  The constants can also be used in raw SQL or anywhere you need the database names, for example `TaskMap.Table.Name` or `TaskMap.Columns.Title`.  For temporal tables, `Table.HistoryTable` and `Table.HistorySchema` contain the history table name and schema; `HistorySchema` is only generated when the history table has a schema.
 
 ## Configuration
 
@@ -141,4 +172,4 @@ The `Generated Configure` region configures the table, key, property and relatio
 
 ### Generated Constants
 
-The `Generated Constants` region contains the `Table` and `Columns` name constants.
+The `Generated Constants` region contains the `Table` and `Columns` name constants, including the `HistoryTable` and `HistorySchema` constants for temporal tables.

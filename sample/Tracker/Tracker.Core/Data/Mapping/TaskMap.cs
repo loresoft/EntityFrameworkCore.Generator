@@ -17,20 +17,20 @@ public partial class TaskMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("Task", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         builder
             .ToTable(tableBuilder => tableBuilder
                 .IsTemporal(temporalBuilder =>
                 {
                     temporalBuilder
-                        .UseHistoryTable("Task", "History");
+                        .UseHistoryTable(Table.HistoryTable, Table.HistorySchema);
                     temporalBuilder
-                        .HasPeriodStart("PeriodStart")
-                        .HasColumnName("PeriodStart");
+                        .HasPeriodStart(t => t.PeriodStart)
+                        .HasColumnName(Columns.PeriodStart);
                     temporalBuilder
-                        .HasPeriodEnd("PeriodEnd")
-                        .HasColumnName("PeriodEnd");
+                        .HasPeriodEnd(t => t.PeriodEnd)
+                        .HasColumnName(Columns.PeriodEnd);
                 })
             );
 
@@ -40,69 +40,69 @@ public partial class TaskMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.StatusId)
             .IsRequired()
-            .HasColumnName("StatusId")
+            .HasColumnName(Columns.StatusId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.PriorityId)
-            .HasColumnName("PriorityId")
+            .HasColumnName(Columns.PriorityId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.Title)
             .IsRequired()
-            .HasColumnName("Title")
+            .HasColumnName(Columns.Title)
             .HasColumnType("nvarchar(255)")
             .HasMaxLength(255);
 
         builder.Property(t => t.Description)
-            .HasColumnName("Description")
+            .HasColumnName(Columns.Description)
             .HasColumnType("nvarchar(max)");
 
         builder.Property(t => t.StartDate)
-            .HasColumnName("StartDate")
+            .HasColumnName(Columns.StartDate)
             .HasColumnType("datetimeoffset");
 
         builder.Property(t => t.DueDate)
-            .HasColumnName("DueDate")
+            .HasColumnName(Columns.DueDate)
             .HasColumnType("datetimeoffset");
 
         builder.Property(t => t.CompleteDate)
-            .HasColumnName("CompleteDate")
+            .HasColumnName(Columns.CompleteDate)
             .HasColumnType("datetimeoffset");
 
         builder.Property(t => t.AssignedId)
-            .HasColumnName("AssignedId")
+            .HasColumnName(Columns.AssignedId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.TenantId)
             .IsRequired()
-            .HasColumnName("TenantId")
+            .HasColumnName(Columns.TenantId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.Created)
             .IsRequired()
-            .HasColumnName("Created")
+            .HasColumnName(Columns.Created)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
+            .HasColumnName(Columns.CreatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Updated)
             .IsRequired()
-            .HasColumnName("Updated")
+            .HasColumnName(Columns.Updated)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
+            .HasColumnName(Columns.UpdatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
@@ -111,21 +111,23 @@ public partial class TaskMap
             .HasConversion<byte[]>()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 
-        builder.Property(t => t.PeriodStart1)
+        builder.Property(t => t.PeriodStart)
             .IsRequired()
-            .HasColumnName("PeriodStart")
+            .HasColumnName(Columns.PeriodStart)
             .HasColumnType("datetime2")
-            .HasDefaultValueSql("(sysutcdatetime())");
+            .HasDefaultValueSql("(sysutcdatetime())")
+            .ValueGeneratedOnAddOrUpdate();
 
-        builder.Property(t => t.PeriodEnd1)
+        builder.Property(t => t.PeriodEnd)
             .IsRequired()
-            .HasColumnName("PeriodEnd")
+            .HasColumnName(Columns.PeriodEnd)
             .HasColumnType("datetime2")
-            .HasDefaultValueSql("('9999-12-31 23:59:59.9999999')");
+            .HasDefaultValueSql("('9999-12-31 23:59:59.9999999')")
+            .ValueGeneratedOnAddOrUpdate();
 
         // relationships
         builder.HasOne(t => t.Priority)
@@ -165,6 +167,14 @@ public partial class TaskMap
         /// The database table name for <see cref="Tracker.Core.Data.Entities.Task" />.
         /// </summary>
         public const string Name = "Task";
+        /// <summary>
+        /// The temporal history table schema name for <see cref="Tracker.Core.Data.Entities.Task" />.
+        /// </summary>
+        public const string HistorySchema = "History";
+        /// <summary>
+        /// The temporal history table name for <see cref="Tracker.Core.Data.Entities.Task" />.
+        /// </summary>
+        public const string HistoryTable = "Task";
     }
 
     /// <summary>
@@ -233,13 +243,13 @@ public partial class TaskMap
         /// </summary>
         public const string RowVersion = "RowVersion";
         /// <summary>
-        /// The <c>PeriodStart</c> column name for <see cref="Tracker.Core.Data.Entities.Task.PeriodStart1" />.
+        /// The <c>PeriodStart</c> column name for <see cref="Tracker.Core.Data.Entities.Task.PeriodStart" />.
         /// </summary>
-        public const string PeriodStart1 = "PeriodStart";
+        public const string PeriodStart = "PeriodStart";
         /// <summary>
-        /// The <c>PeriodEnd</c> column name for <see cref="Tracker.Core.Data.Entities.Task.PeriodEnd1" />.
+        /// The <c>PeriodEnd</c> column name for <see cref="Tracker.Core.Data.Entities.Task.PeriodEnd" />.
         /// </summary>
-        public const string PeriodEnd1 = "PeriodEnd";
+        public const string PeriodEnd = "PeriodEnd";
     }
     #endregion
 }

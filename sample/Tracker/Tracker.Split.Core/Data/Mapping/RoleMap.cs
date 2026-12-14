@@ -17,7 +17,7 @@ public class RoleMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("Role", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         // key
         builder.HasKey(t => t.Id);
@@ -25,39 +25,39 @@ public class RoleMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.Name)
             .IsRequired()
-            .HasColumnName("Name")
+            .HasColumnName(Columns.Name)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.Description)
-            .HasColumnName("Description")
+            .HasColumnName(Columns.Description)
             .HasColumnType("nvarchar(max)");
 
         builder.Property(t => t.Created)
             .IsRequired()
-            .HasColumnName("Created")
+            .HasColumnName(Columns.Created)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
+            .HasColumnName(Columns.CreatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Updated)
             .IsRequired()
-            .HasColumnName("Updated")
+            .HasColumnName(Columns.Updated)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
+            .HasColumnName(Columns.UpdatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
@@ -66,7 +66,7 @@ public class RoleMap
             .HasConversion<byte[]>()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 

@@ -183,12 +183,12 @@ Provider support for database-backed column annotations depends on the schema re
 
 Controls how a type-mapped property is configured in the generated mapping class. Default: `Property`.
 
-| Value                 | Generated mapping                                                   | Use for                                                                                             |
-| --------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `Property`            | `builder.Property(t => t.Name)`                                     | Scalar values, including types handled by a provider plugin such as `Geometry`.                     |
-| `PrimitiveCollection` | `builder.PrimitiveCollection(t => t.Tags)`                          | Collections of primitive values such as `List<string>` or `int[]` stored in a JSON or array column. |
-| `ComplexProperty`     | `builder.ComplexProperty(t => t.Address, b => b.ToJson("Address"))` | A single complex type stored in a JSON column.                                                      |
-| `ComplexCollection`   | `builder.ComplexCollection(t => t.Lines, b => b.ToJson("Lines"))`   | A collection of complex types stored in a JSON column.                                              |
+| Value                 | Generated mapping                                                         | Use for                                                                                             |
+| --------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `Property`            | `builder.Property(t => t.Name)`                                           | Scalar values, including types handled by a provider plugin such as `Geometry`.                     |
+| `PrimitiveCollection` | `builder.PrimitiveCollection(t => t.Tags)`                                | Collections of primitive values such as `List<string>` or `int[]` stored in a JSON or array column. |
+| `ComplexProperty`     | `builder.ComplexProperty(t => t.Address, b => b.ToJson(Columns.Address))` | A single complex type stored in a JSON column.                                                      |
+| `ComplexCollection`   | `builder.ComplexCollection(t => t.Lines, b => b.ToJson(Columns.Lines))`   | A collection of complex types stored in a JSON column.                                              |
 
 ```YAML
 data:
@@ -204,7 +204,7 @@ Generated mapping for a `json` column named `Tags`:
 ```csharp
 builder.PrimitiveCollection(t => t.Tags)
     .IsRequired()
-    .HasColumnName("Tags")
+    .HasColumnName(Columns.Tags)
     .HasColumnType("json");
 ```
 

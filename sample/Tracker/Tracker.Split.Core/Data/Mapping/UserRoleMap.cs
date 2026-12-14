@@ -17,7 +17,7 @@ public class UserRoleMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("UserRole", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         // key
         builder.HasKey(t => new { t.UserId, t.RoleId });
@@ -25,12 +25,12 @@ public class UserRoleMap
         // properties
         builder.Property(t => t.UserId)
             .IsRequired()
-            .HasColumnName("UserId")
+            .HasColumnName(Columns.UserId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.RoleId)
             .IsRequired()
-            .HasColumnName("RoleId")
+            .HasColumnName(Columns.RoleId)
             .HasColumnType("uniqueidentifier");
 
         // relationships

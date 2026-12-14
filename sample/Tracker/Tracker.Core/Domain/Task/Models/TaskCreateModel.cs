@@ -131,20 +131,20 @@ public class TaskCreateModel
     public long RowVersion { get; set; }
 
     /// <summary>
-    /// Gets or sets the <c>PeriodStart1</c> value mapped from the <c>PeriodStart</c> column.
+    /// Gets or sets the <c>PeriodStart</c> value mapped from the <c>PeriodStart</c> column.
     /// </summary>
     /// <value>
-    /// The <c>PeriodStart1</c> model value.
+    /// The <c>PeriodStart</c> model value.
     /// </value>
-    public DateTime PeriodStart1 { get; set; }
+    public DateTime PeriodStart { get; set; }
 
     /// <summary>
-    /// Gets or sets the <c>PeriodEnd1</c> value mapped from the <c>PeriodEnd</c> column.
+    /// Gets or sets the <c>PeriodEnd</c> value mapped from the <c>PeriodEnd</c> column.
     /// </summary>
     /// <value>
-    /// The <c>PeriodEnd1</c> model value.
+    /// The <c>PeriodEnd</c> model value.
     /// </value>
-    public DateTime PeriodEnd1 { get; set; }
+    public DateTime PeriodEnd { get; set; }
 
     #endregion
 

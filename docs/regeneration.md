@@ -50,15 +50,15 @@ When the `generate` command is run again, the `Generated Constructor`, `Generate
 
 ### Generated Regions
 
-| Template | Regions |
-| -------- | ------- |
-| [Data Context](ef/dataContext.md) | `Generated Properties`, `Generated Configuration` |
-| [Entity](ef/entity.md) | `Generated Constructor`, `Generated Properties`, `Generated Relationships` |
-| [Mapping](ef/mapping.md) | `Generated Configure`, `Generated Constants` |
-| [Query Extensions](ef/extensions.md) | `Generated Extensions` |
-| [Read](md/read.md), [Create](md/create.md) and [Update](md/update.md) Models | `Generated Properties` |
-| [Validation](md/validation.md) | `Generated Constructor` |
-| [Object Mapper](md/mapper.md) | `Generated Mappings`, `Generated Projections` |
+| Template                                                                     | Regions                                                                    |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Data Context](ef/dataContext.md)                                            | `Generated Properties`, `Generated Configuration`                          |
+| [Entity](ef/entity.md)                                                       | `Generated Constructor`, `Generated Properties`, `Generated Relationships` |
+| [Mapping](ef/mapping.md)                                                     | `Generated Configure`, `Generated Constants`                               |
+| [Query Extensions](ef/extensions.md)                                         | `Generated Extensions`                                                     |
+| [Read](md/read.md), [Create](md/create.md) and [Update](md/update.md) Models | `Generated Properties`                                                     |
+| [Validation](md/validation.md)                                               | `Generated Constructor`                                                    |
+| [Object Mapper](md/mapper.md)                                                | `Generated Mappings`, `Generated Projections`                              |
 
 !!! note
     Content outside the regions, such as the file header, `using` directives, class attributes, base class and class XML documentation, is only written when a file is first created.  Changing options such as `header`, `baseClass`, `attributes` or `document` does not update existing files.  Delete a file to have it fully recreated on the next run.

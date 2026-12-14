@@ -15,6 +15,11 @@
       "commandLineArgs": "generate",
       "workingDirectory": "D:\\Projects\\Bitbucket\\magnolia\\src\\ReadyCredit.Magnolia.Core"
     },
+    "Orchid": {
+      "commandName": "Project",
+      "commandLineArgs": "generate",
+      "workingDirectory": "D:\\Projects\\Bitbucket\\orchid\\src\\ReadyCredit.Orchid.Core"
+    },
     "Jasmine": {
       "commandName": "Project",
       "commandLineArgs": "generate",

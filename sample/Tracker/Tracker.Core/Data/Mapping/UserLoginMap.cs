@@ -17,7 +17,7 @@ public partial class UserLoginMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("UserLogin", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         // key
         builder.HasKey(t => t.Id);
@@ -25,84 +25,84 @@ public partial class UserLoginMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.EmailAddress)
             .IsRequired()
-            .HasColumnName("EmailAddress")
+            .HasColumnName(Columns.EmailAddress)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.UserId)
-            .HasColumnName("UserId")
+            .HasColumnName(Columns.UserId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.UserAgent)
-            .HasColumnName("UserAgent")
+            .HasColumnName(Columns.UserAgent)
             .HasColumnType("nvarchar(max)");
 
         builder.Property(t => t.Browser)
-            .HasColumnName("Browser")
+            .HasColumnName(Columns.Browser)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.OperatingSystem)
-            .HasColumnName("OperatingSystem")
+            .HasColumnName(Columns.OperatingSystem)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.DeviceFamily)
-            .HasColumnName("DeviceFamily")
+            .HasColumnName(Columns.DeviceFamily)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.DeviceBrand)
-            .HasColumnName("DeviceBrand")
+            .HasColumnName(Columns.DeviceBrand)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.DeviceModel)
-            .HasColumnName("DeviceModel")
+            .HasColumnName(Columns.DeviceModel)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.IpAddress)
-            .HasColumnName("IpAddress")
+            .HasColumnName(Columns.IpAddress)
             .HasColumnType("nvarchar(50)")
             .HasMaxLength(50);
 
         builder.Property(t => t.IsSuccessful)
             .IsRequired()
-            .HasColumnName("IsSuccessful")
+            .HasColumnName(Columns.IsSuccessful)
             .HasColumnType("bit")
             .HasDefaultValue(false);
 
         builder.Property(t => t.FailureMessage)
-            .HasColumnName("FailureMessage")
+            .HasColumnName(Columns.FailureMessage)
             .HasColumnType("nvarchar(256)")
             .HasMaxLength(256);
 
         builder.Property(t => t.Created)
             .IsRequired()
-            .HasColumnName("Created")
+            .HasColumnName(Columns.Created)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
+            .HasColumnName(Columns.CreatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Updated)
             .IsRequired()
-            .HasColumnName("Updated")
+            .HasColumnName(Columns.Updated)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
+            .HasColumnName(Columns.UpdatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
@@ -111,7 +111,7 @@ public partial class UserLoginMap
             .HasConversion<byte[]>()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 

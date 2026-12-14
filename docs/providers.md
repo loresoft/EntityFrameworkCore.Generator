@@ -2,13 +2,13 @@
 
 Entity Framework Core Generator supports the following databases.  The database schema is read with [SchemaSaurus](https://github.com/loresoft/SchemaSaurus), so no Entity Framework Core provider is needed to run the tool.  The generated project still needs the Entity Framework Core provider package for your database.
 
-| Database | Provider value | Example Entity Framework Core package |
-| -------- | -------------- | ------------------------------------- |
-| SQL Server | `SqlServer` | `Microsoft.EntityFrameworkCore.SqlServer` |
-| PostgreSQL | `PostgreSQL` | `Npgsql.EntityFrameworkCore.PostgreSQL` |
-| MySQL | `MySQL` | `Pomelo.EntityFrameworkCore.MySql` |
-| SQLite | `Sqlite` | `Microsoft.EntityFrameworkCore.Sqlite` |
-| Oracle | `Oracle` | `Oracle.EntityFrameworkCore` |
+| Database   | Provider value | Example Entity Framework Core package     |
+| ---------- | -------------- | ----------------------------------------- |
+| SQL Server | `SqlServer`    | `Microsoft.EntityFrameworkCore.SqlServer` |
+| PostgreSQL | `PostgreSQL`   | `Npgsql.EntityFrameworkCore.PostgreSQL`   |
+| MySQL      | `MySQL`        | `Pomelo.EntityFrameworkCore.MySql`        |
+| SQLite     | `Sqlite`       | `Microsoft.EntityFrameworkCore.Sqlite`    |
+| Oracle     | `Oracle`       | `Oracle.EntityFrameworkCore`              |
 
 The default provider is `SqlServer`.
 

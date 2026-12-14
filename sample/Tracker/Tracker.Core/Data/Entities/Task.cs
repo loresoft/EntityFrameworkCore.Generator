@@ -161,22 +161,24 @@ public partial class Task
     public long RowVersion { get; set; }
 
     /// <summary>
-    /// Gets or sets the <c>PeriodStart1</c> value mapped to the <c>PeriodStart</c> column.
+    /// Gets or sets the <c>PeriodStart</c> value mapped to the <c>PeriodStart</c> column.
     /// </summary>
     /// <value>
-    /// The <c>PeriodStart1</c> entity value.
+    /// The <c>PeriodStart</c> entity value.
     /// </value>
     [Column("PeriodStart", TypeName = "datetime2")]
-    public DateTime PeriodStart1 { get; set; }
+    [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
+    public DateTime PeriodStart { get; set; }
 
     /// <summary>
-    /// Gets or sets the <c>PeriodEnd1</c> value mapped to the <c>PeriodEnd</c> column.
+    /// Gets or sets the <c>PeriodEnd</c> value mapped to the <c>PeriodEnd</c> column.
     /// </summary>
     /// <value>
-    /// The <c>PeriodEnd1</c> entity value.
+    /// The <c>PeriodEnd</c> entity value.
     /// </value>
     [Column("PeriodEnd", TypeName = "datetime2")]
-    public DateTime PeriodEnd1 { get; set; }
+    [DatabaseGenerated(DatabaseGeneratedOption.Computed)]
+    public DateTime PeriodEnd { get; set; }
 
     #endregion
 

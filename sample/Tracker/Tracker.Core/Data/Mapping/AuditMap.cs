@@ -17,7 +17,7 @@ public partial class AuditMap
     {
         #region Generated Configure
         // table
-        builder.ToTable("Audit", "dbo");
+        builder.ToTable(Table.Name, Table.Schema);
 
         // key
         builder.HasKey(t => t.Id);
@@ -25,53 +25,53 @@ public partial class AuditMap
         // properties
         builder.Property(t => t.Id)
             .IsRequired()
-            .HasColumnName("Id")
+            .HasColumnName(Columns.Id)
             .HasColumnType("uniqueidentifier")
             .HasDefaultValueSql("(newsequentialid())");
 
         builder.Property(t => t.Date)
             .IsRequired()
-            .HasColumnName("Date")
+            .HasColumnName(Columns.Date)
             .HasColumnType("datetime");
 
         builder.Property(t => t.UserId)
-            .HasColumnName("UserId")
+            .HasColumnName(Columns.UserId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.TaskId)
-            .HasColumnName("TaskId")
+            .HasColumnName(Columns.TaskId)
             .HasColumnType("uniqueidentifier");
 
         builder.Property(t => t.Content)
             .IsRequired()
-            .HasColumnName("Content")
+            .HasColumnName(Columns.Content)
             .HasColumnType("nvarchar(max)");
 
         builder.Property(t => t.Username)
             .IsRequired()
-            .HasColumnName("Username")
+            .HasColumnName(Columns.Username)
             .HasColumnType("nvarchar(50)")
             .HasMaxLength(50);
 
         builder.Property(t => t.Created)
             .IsRequired()
-            .HasColumnName("Created")
+            .HasColumnName(Columns.Created)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.CreatedBy)
-            .HasColumnName("CreatedBy")
+            .HasColumnName(Columns.CreatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
         builder.Property(t => t.Updated)
             .IsRequired()
-            .HasColumnName("Updated")
+            .HasColumnName(Columns.Updated)
             .HasColumnType("datetimeoffset")
             .HasDefaultValueSql("(sysutcdatetime())");
 
         builder.Property(t => t.UpdatedBy)
-            .HasColumnName("UpdatedBy")
+            .HasColumnName(Columns.UpdatedBy)
             .HasColumnType("nvarchar(100)")
             .HasMaxLength(100);
 
@@ -80,7 +80,7 @@ public partial class AuditMap
             .HasConversion<byte[]>()
             .IsRowVersion()
             .IsConcurrencyToken()
-            .HasColumnName("RowVersion")
+            .HasColumnName(Columns.RowVersion)
             .HasColumnType("rowversion")
             .ValueGeneratedOnAddOrUpdate();
 

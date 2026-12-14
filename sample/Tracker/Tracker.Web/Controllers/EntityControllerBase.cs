@@ -1,162 +1,176 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Arbiter.Mapping;
+
 using FluentValidation;
+
 using Microsoft.AspNetCore.Mvc;
+
 using Tracker.Core.Data;
 using Tracker.Core.Definitions;
-using Tracker.Core.Domain.Models;
+using Tracker.Core.Domain;
 
-namespace Tracker.Web.Controllers
+namespace Tracker.Web.Controllers;
+
+[ApiController]
+[Produces("application/json")]
+[Route("api/[controller]")]
+public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TEntity, TReadModel>
+    where TEntity : class, IHaveIdentifier<Guid>
+    where TReadModel : IHaveIdentifier<Guid>
+    where TCreateModel : IHaveIdentifier<Guid>
+    where TUpdateModel : IHaveIdentifier<Guid>
+
 {
-    [ApiController]
-    [Produces("application/json")]
-    [Route("api/[controller]")]
-    public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TEntity, TReadModel>
-        where TEntity : class, IHaveIdentifier<Guid>
-        where TReadModel : IHaveIdentifier<Guid>
-        where TCreateModel : IHaveIdentifier<Guid>
-        where TUpdateModel : IHaveIdentifier<Guid>
-
+    protected EntityControllerBase(
+        TrackerContext dataContext,
+        IMapper<TEntity, TReadModel> readMapper,
+        IMapper<TCreateModel, TEntity> createMapper,
+        IMapper<TUpdateModel, TEntity> updateMapper,
+        IValidator<TCreateModel> createValidator,
+        IValidator<TUpdateModel> updateValidator)
+        : base(dataContext, readMapper)
     {
-        protected EntityControllerBase(TrackerContext dataContext, IMapper mapper, IValidator<TCreateModel> createValidator, IValidator<TUpdateModel> updateValidator) : base(dataContext, mapper)
+        CreateMapper = createMapper;
+        UpdateMapper = updateMapper;
+        CreateValidator = createValidator;
+        UpdateValidator = updateValidator;
+    }
+
+    protected IMapper<TCreateModel, TEntity> CreateMapper { get; }
+
+    protected IMapper<TUpdateModel, TEntity> UpdateMapper { get; }
+
+    protected IValidator<TCreateModel> CreateValidator { get; }
+
+    protected IValidator<TUpdateModel> UpdateValidator { get; }
+
+    [HttpPost("")]
+    public virtual async Task<ActionResult<TReadModel>> Create(CancellationToken cancellationToken, TCreateModel createModel)
+    {
+        var readModel = await CreateModel(createModel, cancellationToken);
+
+        return readModel;
+    }
+
+    [HttpPut("{id}")]
+    public virtual async Task<ActionResult<TReadModel>> Update(CancellationToken cancellationToken, Guid id, TUpdateModel updateModel)
+    {
+        var readModel = await UpdateModel(id, updateModel, cancellationToken);
+        if (readModel == null)
+            return NotFound();
+
+        return readModel;
+    }
+
+    [HttpDelete("{id}")]
+    public virtual async Task<ActionResult<TReadModel>> Delete(CancellationToken cancellationToken, Guid id)
+    {
+        var readModel = await DeleteModel(id, cancellationToken);
+        if (readModel == null)
+            return NotFound();
+
+        return readModel;
+    }
+
+
+    protected virtual async Task<TReadModel> CreateModel(TCreateModel createModel, CancellationToken cancellationToken = default(CancellationToken))
+    {
+        var identityName = User?.Identity?.Name;
+
+        if (createModel is ITrackCreated trackCreated)
         {
-            CreateValidator = createValidator;
-            UpdateValidator = updateValidator;
+            trackCreated.Created = DateTimeOffset.UtcNow;
+            trackCreated.CreatedBy = identityName;
         }
-        
-        protected IValidator<TCreateModel> CreateValidator { get; }
-
-        protected IValidator<TUpdateModel> UpdateValidator { get; }
-
-        [HttpPost("")]
-        public virtual async Task<ActionResult<TReadModel>> Create(CancellationToken cancellationToken, TCreateModel createModel)
+        if (createModel is ITrackUpdated trackUpdated)
         {
-            var readModel = await CreateModel(createModel, cancellationToken);
-
-            return readModel;
+            trackUpdated.Updated = DateTimeOffset.UtcNow;
+            trackUpdated.UpdatedBy = identityName;
         }
 
-        [HttpPut("{id}")]
-        public virtual async Task<ActionResult<TReadModel>> Update(CancellationToken cancellationToken, Guid id, TUpdateModel updateModel)
-        {
-            var readModel = await UpdateModel(id, updateModel, cancellationToken);
-            if (readModel == null)
-                return NotFound();
+        // validate model
+        await CreateValidator.ValidateAndThrowAsync(createModel, cancellationToken: cancellationToken);
 
-            return readModel;
-        }
+        // create new entity from model
+        var entity = CreateMapper.Map(createModel);
 
-        [HttpDelete("{id}")]
-        public virtual async Task<ActionResult<TReadModel>> Delete(CancellationToken cancellationToken, Guid id)
-        {
-            var readModel = await DeleteModel(id, cancellationToken);
-            if (readModel == null)
-                return NotFound();
+        // add to data set, id should be generated
+        await DataContext
+            .Set<TEntity>()
+            .AddAsync(entity, cancellationToken);
 
-            return readModel;
-        }
+        // save to database
+        await DataContext
+            .SaveChangesAsync(cancellationToken);
 
+        // convert to read model
+        var readModel = await ReadModel(entity.Id, cancellationToken);
 
-        protected virtual async Task<TReadModel> CreateModel(TCreateModel createModel, CancellationToken cancellationToken = default(CancellationToken))
+        return readModel;
+    }
+
+    protected virtual async Task<TReadModel> UpdateModel(Guid id, TUpdateModel updateModel, CancellationToken cancellationToken = default(CancellationToken))
+    {
+
+        if (updateModel is ITrackUpdated trackUpdated)
         {
             var identityName = User?.Identity?.Name;
 
-            if (createModel is ITrackCreated trackCreated)
-            {
-                trackCreated.Created = DateTimeOffset.UtcNow;
-                trackCreated.CreatedBy = identityName;
-            }
-            if (createModel is ITrackUpdated trackUpdated)
-            {
-                trackUpdated.Updated = DateTimeOffset.UtcNow;
-                trackUpdated.UpdatedBy = identityName;
-            }
-
-            // validate model
-            await CreateValidator.ValidateAndThrowAsync(createModel, cancellationToken: cancellationToken);
-
-            // create new entity from model
-            var entity = Mapper.Map<TCreateModel, TEntity>(createModel);
-
-            // add to data set, id should be generated
-            await DataContext
-                .Set<TEntity>()
-                .AddAsync(entity, cancellationToken);
-
-            // save to database
-            await DataContext
-                .SaveChangesAsync(cancellationToken);
-
-            // convert to read model
-            var readModel = await ReadModel(entity.Id, cancellationToken);
-
-            return readModel;
+            trackUpdated.Updated = DateTimeOffset.UtcNow;
+            trackUpdated.UpdatedBy = identityName;
         }
 
-        protected virtual async Task<TReadModel> UpdateModel(Guid id, TUpdateModel updateModel, CancellationToken cancellationToken = default(CancellationToken))
-        {
+        // validate model
+        await UpdateValidator.ValidateAndThrowAsync(updateModel, cancellationToken: cancellationToken);
 
-            if (updateModel is ITrackUpdated trackUpdated)
-            {
-                var identityName = User?.Identity?.Name;
+        // primary key
+        var keyValue = new object[] { id };
 
-                trackUpdated.Updated = DateTimeOffset.UtcNow;
-                trackUpdated.UpdatedBy = identityName;
-            }
+        // find entity to update by id, not model id
+        var entity = await DataContext
+            .Set<TEntity>()
+            .FindAsync(keyValue, cancellationToken);
 
-            // validate model
-            await UpdateValidator.ValidateAndThrowAsync(updateModel, cancellationToken: cancellationToken);
+        if (entity == null)
+            return default(TReadModel);
 
-            // primary key
-            var keyValue = new object[] { id };
+        // copy updates from model to entity
+        UpdateMapper.Map(updateModel, entity);
 
-            // find entity to update by id, not model id
-            var entity = await DataContext
-                .Set<TEntity>()
-                .FindAsync(keyValue, cancellationToken);
+        // save updates
+        await DataContext
+            .SaveChangesAsync(cancellationToken);
 
-            if (entity == null)
-                return default(TReadModel);
+        // return read model
+        var readModel = await ReadModel(id, cancellationToken);
+        return readModel;
+    }
 
-            // copy updates from model to entity
-            Mapper.Map(updateModel, entity);
+    protected virtual async Task<TReadModel> DeleteModel(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+    {
+        var dbSet = DataContext
+            .Set<TEntity>();
 
-            // save updates
-            await DataContext
-                .SaveChangesAsync(cancellationToken);
+        var keyValue = new object[] { id };
 
-            // return read model
-            var readModel = await ReadModel(id, cancellationToken);
-            return readModel;
-        }
+        // find entity to delete by id
+        var entity = await dbSet
+            .FindAsync(keyValue, cancellationToken);
 
-        protected virtual async Task<TReadModel> DeleteModel(Guid id, CancellationToken cancellationToken = default(CancellationToken))
-        {
-            var dbSet = DataContext
-                .Set<TEntity>();
+        if (entity == null)
+            return default(TReadModel);
 
-            var keyValue = new object[] { id };
+        // return read model
+        var readModel = await ReadModel(id, cancellationToken);
 
-            // find entity to delete by id
-            var entity = await dbSet
-                .FindAsync(keyValue, cancellationToken);
+        // delete entry
+        dbSet.Remove(entity);
 
-            if (entity == null)
-                return default(TReadModel);
+        // save
+        await DataContext
+            .SaveChangesAsync(cancellationToken);
 
-            // return read model
-            var readModel = await ReadModel(id, cancellationToken);
-
-            // delete entry
-            dbSet.Remove(entity);
-
-            // save
-            await DataContext
-                .SaveChangesAsync(cancellationToken);
-
-            return readModel;
-        }
+        return readModel;
     }
 }

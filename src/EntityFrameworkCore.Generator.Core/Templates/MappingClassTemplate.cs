@@ -105,13 +105,30 @@ public class MappingClassTemplate : CodeTemplateBase
                 if (Options.Data.Mapping.Document)
                     GenerateTableSchemaDocumentation(safeName);
 
-                CodeBuilder.AppendLine($"public const string Schema = \"{_entity.TableSchema}\";");
+                CodeBuilder.AppendLine($"public const string Schema = {_entity.TableSchema.ToLiteral()};");
             }
 
             if (Options.Data.Mapping.Document)
                 GenerateTableNameDocumentation(safeName);
 
-            CodeBuilder.AppendLine($"public const string Name = \"{_entity.TableName}\";");
+            var tableName = _entity.TableName.HasValue() ? _entity.TableName.ToLiteral() : "\"\"";
+            CodeBuilder.AppendLine($"public const string Name = {tableName};");
+
+            if (_entity.TemporalTableName.HasValue())
+            {
+                if (_entity.TemporalTableSchema.HasValue())
+                {
+                    if (Options.Data.Mapping.Document)
+                        GenerateHistorySchemaDocumentation(safeName);
+
+                    CodeBuilder.AppendLine($"public const string HistorySchema = {_entity.TemporalTableSchema.ToLiteral()};");
+                }
+
+                if (Options.Data.Mapping.Document)
+                    GenerateHistoryTableDocumentation(safeName);
+
+                CodeBuilder.AppendLine($"public const string HistoryTable = {_entity.TemporalTableName.ToLiteral()};");
+            }
         }
 
         CodeBuilder.AppendLine("}");
@@ -214,6 +231,20 @@ public class MappingClassTemplate : CodeTemplateBase
         CodeBuilder.AppendLine("/// </summary>");
     }
 
+    private void GenerateHistorySchemaDocumentation(string entityFullName)
+    {
+        CodeBuilder.AppendLine("/// <summary>");
+        CodeBuilder.AppendLine($"/// The temporal history table schema name for <see cref=\"{entityFullName}\" />.");
+        CodeBuilder.AppendLine("/// </summary>");
+    }
+
+    private void GenerateHistoryTableDocumentation(string entityFullName)
+    {
+        CodeBuilder.AppendLine("/// <summary>");
+        CodeBuilder.AppendLine($"/// The temporal history table name for <see cref=\"{entityFullName}\" />.");
+        CodeBuilder.AppendLine("/// </summary>");
+    }
+
     private void GenerateColumnConstantsDocumentation(string entityFullName)
     {
         CodeBuilder.AppendLine("/// <summary>");
@@ -235,6 +266,9 @@ public class MappingClassTemplate : CodeTemplateBase
 
         CodeBuilder.AppendLine("/// </summary>");
     }
+
+    private static string ColumnConstant(Property property)
+        => $"Columns.{property.PropertyName.ToSafeName()}";
 
     private string? GetQualifiedTableName()
     {
@@ -401,7 +435,7 @@ public class MappingClassTemplate : CodeTemplateBase
         }
 
         CodeBuilder.AppendLine();
-        CodeBuilder.Append($".HasColumnName({property.ColumnName.ToLiteral()})");
+        CodeBuilder.Append($".HasColumnName({ColumnConstant(property)})");
 
         if (!string.IsNullOrEmpty(property.NativeType))
         {
@@ -456,7 +490,7 @@ public class MappingClassTemplate : CodeTemplateBase
         }
 
         CodeBuilder.AppendLine();
-        CodeBuilder.Append($".ToJson({property.ColumnName.ToLiteral()})");
+        CodeBuilder.Append($".ToJson({ColumnConstant(property)})");
 
         if (!string.IsNullOrEmpty(property.NativeType))
         {
@@ -518,13 +552,23 @@ public class MappingClassTemplate : CodeTemplateBase
         var method = _entity.IsView ? "ToView" : "ToTable";
 
         CodeBuilder.AppendLine(_entity.TableSchema.HasValue()
-            ? $"builder.{method}(\"{_entity.TableName}\", \"{_entity.TableSchema}\");"
-            : $"builder.{method}(\"{_entity.TableName}\");");
+            ? $"builder.{method}(Table.Name, Table.Schema);"
+            : $"builder.{method}(Table.Name);");
 
         CodeBuilder.AppendLine();
 
         if (_entity.TemporalTableName.IsNullOrEmpty())
             return;
+
+        // resolve period properties by column so renamed properties stay in sync with the Columns constants
+        var periodStart = _entity.Properties.ByColumn(_entity.TemporalStartColumn);
+        var periodEnd = _entity.Properties.ByColumn(_entity.TemporalEndColumn);
+
+        var periodStartProperty = (periodStart?.PropertyName ?? _entity.TemporalStartProperty).ToSafeName();
+        var periodEndProperty = (periodEnd?.PropertyName ?? _entity.TemporalEndProperty).ToSafeName();
+
+        var periodStartColumn = periodStart != null ? ColumnConstant(periodStart) : $"\"{_entity.TemporalStartColumn}\"";
+        var periodEndColumn = periodEnd != null ? ColumnConstant(periodEnd) : $"\"{_entity.TemporalEndColumn}\"";
 
         CodeBuilder.AppendLine("builder");
         CodeBuilder.IncrementIndent();
@@ -537,20 +581,20 @@ public class MappingClassTemplate : CodeTemplateBase
         CodeBuilder.IncrementIndent();
 
         CodeBuilder.AppendLine(_entity.TemporalTableSchema.HasValue()
-            ? $".UseHistoryTable(\"{_entity.TemporalTableName}\", \"{_entity.TemporalTableSchema}\");"
-            : $".UseHistoryTable(\"{_entity.TemporalTableName}\");");
+            ? ".UseHistoryTable(Table.HistoryTable, Table.HistorySchema);"
+            : ".UseHistoryTable(Table.HistoryTable);");
 
         CodeBuilder.DecrementIndent();
         CodeBuilder.AppendLine("temporalBuilder");
         CodeBuilder.IncrementIndent();
-        CodeBuilder.AppendLine($".HasPeriodStart(t => t.{_entity.TemporalStartProperty.ToSafeName()})");
-        CodeBuilder.AppendLine($".HasColumnName(\"{_entity.TemporalStartColumn}\");");
+        CodeBuilder.AppendLine($".HasPeriodStart(t => t.{periodStartProperty})");
+        CodeBuilder.AppendLine($".HasColumnName({periodStartColumn});");
 
         CodeBuilder.DecrementIndent();
         CodeBuilder.AppendLine("temporalBuilder");
         CodeBuilder.IncrementIndent();
-        CodeBuilder.AppendLine($".HasPeriodEnd(t => t.{_entity.TemporalEndProperty.ToSafeName()})");
-        CodeBuilder.AppendLine($".HasColumnName(\"{_entity.TemporalEndColumn}\");");
+        CodeBuilder.AppendLine($".HasPeriodEnd(t => t.{periodEndProperty})");
+        CodeBuilder.AppendLine($".HasColumnName({periodEndColumn});");
 
         CodeBuilder.DecrementIndent();
         CodeBuilder.DecrementIndent();

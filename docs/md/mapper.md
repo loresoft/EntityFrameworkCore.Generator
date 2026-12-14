@@ -102,14 +102,14 @@ All `using` directives are written before the namespace declaration.  The model 
 
 The following mappers are created when the models exist
 
-| Source | Destination | Default class name |
-| ------ | ----------- | ------------------ |
-| Entity | Read model | `StatusToStatusReadModelMapper` |
-| Create model | Entity | `StatusCreateModelToStatusMapper` |
-| Entity | Update model | `StatusToStatusUpdateModelMapper` |
-| Update model | Entity | `StatusUpdateModelToStatusMapper` |
-| Read model | Update model | `StatusReadModelToStatusUpdateModelMapper` |
-| Read model | Create model | `StatusReadModelToStatusCreateModelMapper` |
+| Source       | Destination  | Default class name                           |
+| ------------ | ------------ | -------------------------------------------- |
+| Entity       | Read model   | `StatusToStatusReadModelMapper`              |
+| Create model | Entity       | `StatusCreateModelToStatusMapper`            |
+| Entity       | Update model | `StatusToStatusUpdateModelMapper`            |
+| Update model | Entity       | `StatusUpdateModelToStatusMapper`            |
+| Read model   | Update model | `StatusReadModelToStatusUpdateModelMapper`   |
+| Read model   | Create model | `StatusReadModelToStatusCreateModelMapper`   |
 | Update model | Create model | `StatusUpdateModelToStatusCreateModelMapper` |
 
 The first four are entity mappers, which reference the entity classes.  The last three are model mappers, which only reference the models.  The two kinds can be written to different projects, see [Shared Model Projects](#shared-model-projects).
@@ -186,11 +186,11 @@ public class StatusService(TrackerContext dataContext, IMapper<Status, StatusRea
 
 A Blazor WebAssembly client can't use Entity Framework Core or the entity classes, but it can share the models, validators and model mappers with the server.  Use `modelNamespace` and `modelDirectory` to write the model to model mappers to a shared project, and keep the entity mappers with the entities in the server project.
 
-| Output | Project | Options |
-| ------ | ------- | ------- |
-| Entity mappers | Server | `namespace`, `directory` |
-| Model mappers | Shared | `modelNamespace`, `modelDirectory` |
-| `IMapper.cs` | Shared | `interfaceNamespace`, `interfaceDirectory` |
+| Output         | Project | Options                                    |
+| -------------- | ------- | ------------------------------------------ |
+| Entity mappers | Server  | `namespace`, `directory`                   |
+| Model mappers  | Shared  | `modelNamespace`, `modelDirectory`         |
+| `IMapper.cs`   | Shared  | `interfaceNamespace`, `interfaceDirectory` |
 
 Put the interface in the shared project too, because both kinds of mapper implement it.  The server project references the shared project.
 

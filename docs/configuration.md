@@ -29,13 +29,13 @@ database:
 
 The value each expression is matched against depends on the list
 
-| List | Matched value | Example |
-| ---- | ------------- | ------- |
-| `database.exclude.tables` | `Schema.Table` | `dbo.SchemaVersions` |
-| `database.exclude.columns` | `Schema.Table.Column` | `dbo.User.Password` |
-| `database.exclude.relationships` | `Schema.PrincipalTable.ForeignKey` | `dbo.User.FK_Task_User_AssignedId` |
-| `model.*.include.entities`, `model.*.exclude.entities` | entity class name | `User` |
-| `model.*.include.properties`, `model.*.exclude.properties` | `Entity.Property` | `User.PasswordHash` |
+| List                                                       | Matched value                      | Example                            |
+| ---------------------------------------------------------- | ---------------------------------- | ---------------------------------- |
+| `database.exclude.tables`                                  | `Schema.Table`                     | `dbo.SchemaVersions`               |
+| `database.exclude.columns`                                 | `Schema.Table.Column`              | `dbo.User.Password`                |
+| `database.exclude.relationships`                           | `Schema.PrincipalTable.ForeignKey` | `dbo.User.FK_Task_User_AssignedId` |
+| `model.*.include.entities`, `model.*.exclude.entities`     | entity class name                  | `User`                             |
+| `model.*.include.properties`, `model.*.exclude.properties` | `Entity.Property`                  | `User.PasswordHash`                |
 
 ## Reference
 
