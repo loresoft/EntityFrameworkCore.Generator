@@ -5,7 +5,9 @@ database:
   provider: PostgreSQL
   connectionString: 'Server=ares;Port=5432;Database=Tracker;User Id=postgres;Password=!p@ssword;'
   exclude:
-    - 'schemaversions'
+    tables:
+      - exact: 'public.schemaversions'
+      - exact: 'public.VersionInfo'
 data:
   context:
     name: '{Database.Name}Context'

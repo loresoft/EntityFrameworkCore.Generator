@@ -1,3 +1,5 @@
+using System;
+
 using FluentValidation;
 
 using Tracker.Core.Data;
@@ -6,7 +8,7 @@ using Tracker.Core.Domain.Models;
 
 namespace Tracker.Web.Controllers;
 
-public class AuditController : EntityControllerBase<Core.Data.Entities.Audit, AuditReadModel, AuditCreateModel, AuditUpdateModel>
+public class AuditController : EntityControllerBase<Guid, Core.Data.Entities.Audit, AuditReadModel, AuditCreateModel, AuditUpdateModel>
 {
     public AuditController(
         TrackerContext dataContext,

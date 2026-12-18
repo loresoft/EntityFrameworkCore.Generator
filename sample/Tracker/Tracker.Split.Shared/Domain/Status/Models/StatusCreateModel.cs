@@ -7,7 +7,7 @@ namespace Tracker.Split.Shared.Domain.Models;
 /// Represents a create model for the <c>Status</c> entity mapped to the <c>Status</c> table.
 /// </summary>
 public class StatusCreateModel
-    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+    : IHaveIdentifier<int>, ITrackCreated, ITrackUpdated
 {
     #region Generated Properties
     /// <summary>
@@ -16,7 +16,7 @@ public class StatusCreateModel
     /// <value>
     /// The <c>Id</c> model value.
     /// </value>
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Name</c> value mapped from the <c>Name</c> column.

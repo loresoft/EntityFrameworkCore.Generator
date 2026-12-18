@@ -1,3 +1,5 @@
+using System;
+
 using FluentValidation;
 
 using Tracker.Core.Data;
@@ -6,7 +8,7 @@ using Tracker.Core.Domain.Models;
 
 namespace Tracker.Web.Controllers;
 
-public class TenantController : EntityControllerBase<Core.Data.Entities.Tenant, TenantReadModel, TenantCreateModel, TenantUpdateModel>
+public class TenantController : EntityControllerBase<Guid, Core.Data.Entities.Tenant, TenantReadModel, TenantCreateModel, TenantUpdateModel>
 {
     public TenantController(
         TrackerContext dataContext,

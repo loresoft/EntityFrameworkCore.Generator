@@ -7,7 +7,7 @@ namespace Tracker.Split.Shared.Domain.Models;
 /// Represents a read model for the <c>Priority</c> entity mapped to the <c>Priority</c> table.
 /// </summary>
 public class PriorityReadModel
-    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+    : IHaveIdentifier<int>, ITrackCreated, ITrackUpdated
 {
     #region Generated Properties
     /// <summary>
@@ -16,7 +16,7 @@ public class PriorityReadModel
     /// <value>
     /// The <c>Id</c> model value.
     /// </value>
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Name</c> value mapped from the <c>Name</c> column.

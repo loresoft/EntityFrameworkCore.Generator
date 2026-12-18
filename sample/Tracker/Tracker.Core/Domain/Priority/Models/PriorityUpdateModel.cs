@@ -7,7 +7,7 @@ namespace Tracker.Core.Domain.Models;
 /// Represents a update model for the <c>Priority</c> entity mapped to the <c>Priority</c> table.
 /// </summary>
 public class PriorityUpdateModel
-    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+    : IHaveIdentifier<int>, ITrackCreated, ITrackUpdated
 {
     #region Generated Properties
     /// <summary>
@@ -16,7 +16,7 @@ public class PriorityUpdateModel
     /// <value>
     /// The <c>Id</c> model value.
     /// </value>
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Name</c> value mapped from the <c>Name</c> column.

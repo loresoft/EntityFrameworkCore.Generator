@@ -67,7 +67,7 @@ public static class TaskExtensions
     /// <param name="queryable">The source query for <see cref="Tracker.Split.Core.Data.Entities.Task" /> entities.</param>
     /// <param name="priorityId">The value to match against <see cref="Tracker.Split.Core.Data.Entities.Task.PriorityId" /> mapped to the <c>PriorityId</c> column.</param>
     /// <returns>An <see cref="IQueryable{T}" /> of <see cref="Tracker.Split.Core.Data.Entities.Task" /> entities matching the specified values.</returns>
-    public static IQueryable<Tracker.Split.Core.Data.Entities.Task> ByPriorityId(this IQueryable<Tracker.Split.Core.Data.Entities.Task> queryable, Guid? priorityId)
+    public static IQueryable<Tracker.Split.Core.Data.Entities.Task> ByPriorityId(this IQueryable<Tracker.Split.Core.Data.Entities.Task> queryable, int? priorityId)
     {
         if (queryable is null)
             throw new ArgumentNullException(nameof(queryable));
@@ -81,7 +81,7 @@ public static class TaskExtensions
     /// <param name="queryable">The source query for <see cref="Tracker.Split.Core.Data.Entities.Task" /> entities.</param>
     /// <param name="statusId">The value to match against <see cref="Tracker.Split.Core.Data.Entities.Task.StatusId" /> mapped to the <c>StatusId</c> column.</param>
     /// <returns>An <see cref="IQueryable{T}" /> of <see cref="Tracker.Split.Core.Data.Entities.Task" /> entities matching the specified values.</returns>
-    public static IQueryable<Tracker.Split.Core.Data.Entities.Task> ByStatusId(this IQueryable<Tracker.Split.Core.Data.Entities.Task> queryable, Guid statusId)
+    public static IQueryable<Tracker.Split.Core.Data.Entities.Task> ByStatusId(this IQueryable<Tracker.Split.Core.Data.Entities.Task> queryable, int statusId)
     {
         if (queryable is null)
             throw new ArgumentNullException(nameof(queryable));

@@ -15,11 +15,12 @@ namespace Tracker.Web.Controllers;
 [ApiController]
 [Produces("application/json")]
 [Route("api/[controller]")]
-public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TEntity, TReadModel>
-    where TEntity : class, IHaveIdentifier<Guid>
-    where TReadModel : IHaveIdentifier<Guid>
-    where TCreateModel : IHaveIdentifier<Guid>
-    where TUpdateModel : IHaveIdentifier<Guid>
+public abstract class EntityControllerBase<TKey, TEntity, TReadModel, TCreateModel, TUpdateModel> : QueryControllerBase<TKey, TEntity, TReadModel>
+    where TKey : IEquatable<TKey>
+    where TEntity : class, IHaveIdentifier<TKey>
+    where TReadModel : IHaveIdentifier<TKey>
+    where TCreateModel : IHaveIdentifier<TKey>
+    where TUpdateModel : IHaveIdentifier<TKey>
 
 {
     protected EntityControllerBase(
@@ -54,7 +55,7 @@ public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TU
     }
 
     [HttpPut("{id}")]
-    public virtual async Task<ActionResult<TReadModel>> Update(CancellationToken cancellationToken, Guid id, TUpdateModel updateModel)
+    public virtual async Task<ActionResult<TReadModel>> Update(CancellationToken cancellationToken, TKey id, TUpdateModel updateModel)
     {
         var readModel = await UpdateModel(id, updateModel, cancellationToken);
         if (readModel == null)
@@ -64,7 +65,7 @@ public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TU
     }
 
     [HttpDelete("{id}")]
-    public virtual async Task<ActionResult<TReadModel>> Delete(CancellationToken cancellationToken, Guid id)
+    public virtual async Task<ActionResult<TReadModel>> Delete(CancellationToken cancellationToken, TKey id)
     {
         var readModel = await DeleteModel(id, cancellationToken);
         if (readModel == null)
@@ -110,7 +111,7 @@ public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TU
         return readModel;
     }
 
-    protected virtual async Task<TReadModel> UpdateModel(Guid id, TUpdateModel updateModel, CancellationToken cancellationToken = default(CancellationToken))
+    protected virtual async Task<TReadModel> UpdateModel(TKey id, TUpdateModel updateModel, CancellationToken cancellationToken = default(CancellationToken))
     {
 
         if (updateModel is ITrackUpdated trackUpdated)
@@ -147,7 +148,7 @@ public abstract class EntityControllerBase<TEntity, TReadModel, TCreateModel, TU
         return readModel;
     }
 
-    protected virtual async Task<TReadModel> DeleteModel(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+    protected virtual async Task<TReadModel> DeleteModel(TKey id, CancellationToken cancellationToken = default(CancellationToken))
     {
         var dbSet = DataContext
             .Set<TEntity>();

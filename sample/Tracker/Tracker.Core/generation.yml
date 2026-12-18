@@ -9,6 +9,7 @@ database:
   exclude:
     tables:
       - exact: 'dbo.SchemaVersions'
+      - exact: 'dbo.VersionInfo'
 data:
   context:
     name: 'TrackerContext'

@@ -1,3 +1,5 @@
+using System;
+
 using FluentValidation;
 
 using Tracker.Core.Data;
@@ -6,7 +8,7 @@ using Tracker.Core.Domain.Models;
 
 namespace Tracker.Web.Controllers;
 
-public class RoleController : EntityControllerBase<Core.Data.Entities.Role, RoleReadModel, RoleCreateModel, RoleUpdateModel>
+public class RoleController : EntityControllerBase<Guid, Core.Data.Entities.Role, RoleReadModel, RoleCreateModel, RoleUpdateModel>
 {
     public RoleController(
         TrackerContext dataContext,

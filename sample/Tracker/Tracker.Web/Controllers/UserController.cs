@@ -1,3 +1,5 @@
+using System;
+
 using FluentValidation;
 
 using Tracker.Core.Data;
@@ -6,7 +8,7 @@ using Tracker.Core.Domain.Models;
 
 namespace Tracker.Web.Controllers;
 
-public class UserController : EntityControllerBase<Core.Data.Entities.User, UserReadModel, UserCreateModel, UserUpdateModel>
+public class UserController : EntityControllerBase<Guid, Core.Data.Entities.User, UserReadModel, UserCreateModel, UserUpdateModel>
 {
     public UserController(
         TrackerContext dataContext,

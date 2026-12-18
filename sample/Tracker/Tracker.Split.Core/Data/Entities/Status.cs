@@ -10,7 +10,7 @@ namespace Tracker.Split.Core.Data.Entities;
 /// </summary>
 [Table("Status", Schema = "dbo")]
 public class Status
-    : IHaveIdentifier<Guid>, ITrackCreated, ITrackUpdated
+    : IHaveIdentifier<int>, ITrackCreated, ITrackUpdated
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="Status"/> class and its collection navigation properties.
@@ -30,8 +30,9 @@ public class Status
     /// The <c>Id</c> entity value.
     /// </value>
     [Key]
-    [Column("Id", TypeName = "uniqueidentifier")]
-    public Guid Id { get; set; }
+    [Column("Id", TypeName = "int")]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Name</c> value mapped to the <c>Name</c> column.

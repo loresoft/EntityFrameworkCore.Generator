@@ -1,9 +1,10 @@
-using System;
-using System.Reflection;
+using FluentMigrator.Runner;
 
-using DbUp;
-
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Tracker.Database;
 
@@ -11,32 +12,72 @@ public static class Program
 {
     static int Main(string[] args)
     {
-        var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-        var builder = new ConfigurationBuilder()
-            .AddJsonFile("appsettings.json")
-            .AddJsonFile($"appsettings.{environmentName}.json", true)
-            .AddEnvironmentVariables();
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            ContentRootPath = AppContext.BaseDirectory,
+            EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development",
+        });
 
-        var configuration = builder.Build();
+        var connectionString = builder.Configuration.GetConnectionString("Tracker");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            Console.Error.WriteLine("Connection string 'Tracker' was not found.");
+            return 1;
+        }
 
-        var connectionString = configuration.GetConnectionString("Tracker");
+        builder.Logging.ClearProviders();
+        builder.Logging.AddFluentMigratorConsole();
 
-        EnsureDatabase.For
-            .SqlDatabase(connectionString);
+        builder.Services
+            .AddFluentMigratorCore()
+            .ConfigureRunner(rb => rb
+                .AddSqlServer()
+                .WithGlobalConnectionString(connectionString)
+                .ScanIn(typeof(Program).Assembly).For.Migrations()
+            );
 
-        var upgradeEngine = DeployChanges.To
-            .SqlDatabase(connectionString)
-            .WithScriptsEmbeddedInAssembly(Assembly.GetExecutingAssembly())
-            .LogToConsole()
-            .Build();
+        using var host = builder.Build();
 
-        var result = upgradeEngine.PerformUpgrade();
+        try
+        {
+            EnsureDatabase(connectionString);
 
-        if (result.Successful)
+            using var scope = host.Services.CreateScope();
+
+            var migrationRunner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
+            migrationRunner.MigrateUp();
+
             return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Exception: '{ex}'");
+            return 1;
+        }
+    }
 
-        Console.Error.WriteLine($"Exception: '{result.Error}'");
+    private static void EnsureDatabase(string connectionString)
+    {
+        var connectionBuilder = new SqlConnectionStringBuilder(connectionString);
+        var databaseName = connectionBuilder.InitialCatalog;
 
-        return 1;
+        // connect to master database to create target database if it doesn't exist
+        connectionBuilder.InitialCatalog = "master";
+
+        using var connection = new SqlConnection(connectionBuilder.ConnectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            IF DB_ID(@DatabaseName) IS NULL
+            BEGIN
+                DECLARE @Sql nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@DatabaseName);
+                EXEC sys.sp_executesql @Sql;
+            END;
+            """;
+        command.Parameters.AddWithValue("@DatabaseName", databaseName);
+
+        command.ExecuteNonQuery();
     }
 }

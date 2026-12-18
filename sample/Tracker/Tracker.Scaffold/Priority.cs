@@ -5,7 +5,7 @@ namespace Tracker.Scaffold;
 
 public partial class Priority
 {
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     public string Name { get; set; } = null!;
 

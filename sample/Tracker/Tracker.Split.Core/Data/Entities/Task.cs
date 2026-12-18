@@ -38,8 +38,8 @@ public class Task
     /// <value>
     /// The <c>StatusId</c> entity value.
     /// </value>
-    [Column("StatusId", TypeName = "uniqueidentifier")]
-    public Guid StatusId { get; set; }
+    [Column("StatusId", TypeName = "int")]
+    public int StatusId { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>PriorityId</c> value mapped to the <c>PriorityId</c> column.
@@ -47,8 +47,8 @@ public class Task
     /// <value>
     /// The <c>PriorityId</c> entity value.
     /// </value>
-    [Column("PriorityId", TypeName = "uniqueidentifier")]
-    public Guid? PriorityId { get; set; }
+    [Column("PriorityId", TypeName = "int")]
+    public int? PriorityId { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Title</c> value mapped to the <c>Title</c> column.

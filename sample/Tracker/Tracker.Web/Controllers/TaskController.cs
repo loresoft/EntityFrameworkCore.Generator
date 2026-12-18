@@ -1,3 +1,5 @@
+using System;
+
 using FluentValidation;
 
 using Tracker.Core.Data;
@@ -6,7 +8,7 @@ using Tracker.Core.Domain.Models;
 
 namespace Tracker.Web.Controllers;
 
-public class TaskController : EntityControllerBase<Core.Data.Entities.Task, TaskReadModel, TaskCreateModel, TaskUpdateModel>
+public class TaskController : EntityControllerBase<Guid, Core.Data.Entities.Task, TaskReadModel, TaskCreateModel, TaskUpdateModel>
 {
     public TaskController(
         TrackerContext dataContext,

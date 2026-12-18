@@ -7,9 +7,9 @@ public partial class Task
 {
     public Guid Id { get; set; }
 
-    public Guid StatusId { get; set; }
+    public int StatusId { get; set; }
 
-    public Guid? PriorityId { get; set; }
+    public int? PriorityId { get; set; }
 
     public string Title { get; set; } = null!;
 

@@ -47,11 +47,11 @@ public partial class TaskMap
         builder.Property(t => t.StatusId)
             .IsRequired()
             .HasColumnName(Columns.StatusId)
-            .HasColumnType("uniqueidentifier");
+            .HasColumnType("int");
 
         builder.Property(t => t.PriorityId)
             .HasColumnName(Columns.PriorityId)
-            .HasColumnType("uniqueidentifier");
+            .HasColumnType("int");
 
         builder.Property(t => t.Title)
             .IsRequired()

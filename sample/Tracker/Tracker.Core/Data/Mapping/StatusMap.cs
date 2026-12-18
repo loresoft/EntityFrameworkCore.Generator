@@ -26,8 +26,8 @@ public partial class StatusMap
         builder.Property(t => t.Id)
             .IsRequired()
             .HasColumnName(Columns.Id)
-            .HasColumnType("uniqueidentifier")
-            .HasDefaultValueSql("(newsequentialid())");
+            .HasColumnType("int")
+            .ValueGeneratedOnAdd();
 
         builder.Property(t => t.Name)
             .IsRequired()

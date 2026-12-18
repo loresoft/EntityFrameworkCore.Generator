@@ -5,7 +5,9 @@ database:
   provider: SqlServer
   connectionString: Data Source=(local);Initial Catalog=TrackerSchema;Integrated Security=True
   exclude:
-    - exact: 'dbo.SchemaVersions'
+    tables:
+      - exact: 'dbo.SchemaVersions'
+      - exact: 'dbo.VersionInfo'
 data:
   context:
     name: '{Database.Name}Context'

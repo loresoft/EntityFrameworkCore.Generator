@@ -24,7 +24,7 @@ public class TaskCreateModel
     /// <value>
     /// The <c>StatusId</c> model value.
     /// </value>
-    public Guid StatusId { get; set; }
+    public int StatusId { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>PriorityId</c> value mapped from the <c>PriorityId</c> column.
@@ -32,7 +32,7 @@ public class TaskCreateModel
     /// <value>
     /// The <c>PriorityId</c> model value.
     /// </value>
-    public Guid? PriorityId { get; set; }
+    public int? PriorityId { get; set; }
 
     /// <summary>
     /// Gets or sets the <c>Title</c> value mapped from the <c>Title</c> column.

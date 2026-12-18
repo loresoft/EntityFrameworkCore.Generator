@@ -17,9 +17,10 @@ namespace Tracker.Web.Controllers;
 [ApiController]
 [Produces("application/json")]
 [Route("api/[controller]")]
-public abstract class QueryControllerBase<TEntity, TReadModel> : ControllerBase
-    where TEntity : class, IHaveIdentifier<Guid>
-    where TReadModel : IHaveIdentifier<Guid>
+public abstract class QueryControllerBase<TKey, TEntity, TReadModel> : ControllerBase
+    where TKey : IEquatable<TKey>
+    where TEntity : class, IHaveIdentifier<TKey>
+    where TReadModel : IHaveIdentifier<TKey>
 {
     protected QueryControllerBase(TrackerContext dataContext, IMapper<TEntity, TReadModel> readMapper)
     {
@@ -33,7 +34,7 @@ public abstract class QueryControllerBase<TEntity, TReadModel> : ControllerBase
 
 
     [HttpGet("{id}")]
-    public virtual async Task<ActionResult<TReadModel>> Get(CancellationToken cancellationToken, Guid id)
+    public virtual async Task<ActionResult<TReadModel>> Get(CancellationToken cancellationToken, TKey id)
     {
         var readModel = await ReadModel(id, cancellationToken);
 
@@ -52,12 +53,12 @@ public abstract class QueryControllerBase<TEntity, TReadModel> : ControllerBase
     }
 
 
-    protected virtual async Task<TReadModel> ReadModel(Guid id, CancellationToken cancellationToken = default(CancellationToken))
+    protected virtual async Task<TReadModel> ReadModel(TKey id, CancellationToken cancellationToken = default(CancellationToken))
     {
         var query = DataContext
             .Set<TEntity>()
             .AsNoTracking()
-            .Where(p => p.Id == id);
+            .Where(p => p.Id.Equals(id));
 
         var model = await ReadMapper
             .ProjectTo(query)
