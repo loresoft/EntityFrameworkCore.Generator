@@ -138,6 +138,82 @@ public class ModelGeneratorTests
         Assert.Equal(ModelType.Read, firstEntity.Models[0].ModelType);
     }
 
+    [Theory]
+    [InlineData(new string[0], new[] { "dbo.CustomerView", "dbo.ProductView", "sales.CustomerView", "sales.OrderView" })]
+    [InlineData(new[] { "OrderView" }, new[] { "sales.OrderView" })]
+    [InlineData(new[] { "customerview" }, new[] { "dbo.CustomerView", "sales.CustomerView" })]
+    [InlineData(new[] { "sales.CustomerView" }, new[] { "sales.CustomerView" })]
+    [InlineData(new[] { "SALES.customerVIEW" }, new[] { "sales.CustomerView" })]
+    [InlineData(new[] { "dbo.ProductView", "OrderView" }, new[] { "dbo.ProductView", "sales.OrderView" })]
+    [InlineData(new[] { "other.CustomerView" }, new string[0])]
+    [InlineData(new[] { "sales" }, new string[0])]
+    [InlineData(new[] { "Missing" }, new string[0])]
+    public void GenerateViewsFilteredByIncludedTables(string[] includedTables, string[] expectedViews)
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Database.Tables.AddRange(includedTables);
+
+        var databaseModel = CreateViewDatabaseModel(
+            ("dbo", "CustomerView"),
+            ("sales", "CustomerView"),
+            ("sales", "OrderView"),
+            ("dbo", "ProductView"));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+
+        var actualViews = result.Entities
+            .Select(e => $"{e.TableSchema}.{e.TableName}")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(expectedViews, actualViews);
+        Assert.All(result.Entities, e => Assert.True(e.IsView));
+    }
+
+    [Fact]
+    public void GenerateViewsIncludedButExcludedAreSkipped()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Database.Tables.Add("CustomerView");
+        generatorOptions.Database.Exclude.Tables.Add(new MatchOptions(generatorOptions.Variables, "option0001") { Exact = "sales.CustomerView" });
+
+        var databaseModel = CreateViewDatabaseModel(
+            ("dbo", "CustomerView"),
+            ("sales", "CustomerView"),
+            ("sales", "OrderView"));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+
+        var entity = Assert.Single(result.Entities);
+        Assert.True(entity.IsView);
+        Assert.Equal("dbo", entity.TableSchema);
+        Assert.Equal("CustomerView", entity.TableName);
+    }
+
+    [Fact]
+    public void GenerateViewsExcludedWithoutIncludeFilter()
+    {
+        var generatorOptions = new GeneratorOptions();
+        generatorOptions.Database.Exclude.Tables.Add(new MatchOptions(generatorOptions.Variables, "option0001") { Expression = @"^sales\." });
+
+        var databaseModel = CreateViewDatabaseModel(
+            ("dbo", "CustomerView"),
+            ("sales", "CustomerView"),
+            ("sales", "OrderView"));
+
+        var generator = new ModelGenerator(NullLoggerFactory.Instance);
+
+        var result = generator.Generate(generatorOptions, databaseModel);
+
+        var entity = Assert.Single(result.Entities);
+        Assert.Equal("dbo", entity.TableSchema);
+        Assert.Equal("CustomerView", entity.TableName);
+    }
+
     [Fact]
     public void GenerateWithSymbolInDatabaseName()
     {
@@ -1825,6 +1901,23 @@ public class ModelGeneratorTests
 
         foreach (var configureTable in configureTables)
             builder.AddTable(configureTable);
+
+        return builder.Build();
+    }
+
+    private static DatabaseModel CreateViewDatabaseModel(params (string Schema, string Name)[] views)
+    {
+        var builder = new DatabaseModelBuilder()
+            .WithProvider("SqlServer")
+            .WithDatabaseName("TestDatabase")
+            .WithDefaultSchemaName("dbo");
+
+        foreach (var (schema, name) in views)
+        {
+            builder.AddView(view => ConfigureView(view, schema, name,
+                column => ConfigureColumn(column, "Id", false, "int", 1),
+                column => ConfigureColumn(column, "Name", true, "varchar(50)", 2)));
+        }
 
         return builder.Build();
     }
